@@ -94,3 +94,32 @@ test('barvy: psaní, mazání a vložení posune barvy se znaky', () => {
   assert.deepEqual(L.fromRuns([[2, B], [5, R]], 4, B), [B, B, R, R]);
   assert.deepEqual(L.fromRuns([[1, 'red'], 'x'], 2, B), [B, B]);   // neplatné úseky se zahodí
 });
+
+test('přízvuk: přidání a odebrání u samohlásky před kurzorem', () => {
+  const r = L.toggleStress('пока', 4);
+  assert.equal(r.text, 'пока́');
+  assert.equal(r.cursor, 5);
+  assert.equal(r.added, true);
+  const back = L.toggleStress(r.text, 5);
+  assert.equal(back.text, 'пока');
+  assert.equal(back.cursor, 4);
+  assert.equal(L.toggleStress('мама', 2).text, 'ма́ма');
+  assert.equal(L.toggleStress('мама', 1), null); // před kurzorem je souhláska
+  assert.equal(L.toggleStress('', 0), null);
+  assert.equal(L.toggleStress('ОКНО', 1).text, 'О́КНО');
+});
+
+test('přízvuk: ve výběru dostane čárku první samohláska', () => {
+  const r = L.toggleStress('молоко', 4, 6);
+  assert.equal(r.index, 5);
+  assert.equal(r.text, 'молоко́');
+  assert.equal(r.cursor, 7);
+  assert.equal(L.toggleStress('сыр', 0, 1), null);
+});
+
+test('přízvuk: odstranění pro psací písmo a shluky pro tiskací', () => {
+  const { text, map } = L.stripStress('пока́ ма́ма');
+  assert.equal(text, 'пока мама');
+  assert.deepEqual(map, [0, 1, 2, 3, 5, 6, 7, 9, 10]);
+  assert.deepEqual(L.clusters('ка́т'), ['к', 'а́', 'т']);
+});

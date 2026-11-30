@@ -29,7 +29,7 @@ const els = {
   kbd: $('kbd'), kbdShift: $('kbd-shift'), pens: $('pens'), colorAll: $('btn-color-all'),
   size: $('opt-size'), pen: $('opt-pen'), lines: $('opt-lines'), spacing: $('opt-spacing'), scale: $('opt-scale'),
   wrap: $('opt-wrap'), transparent: $('opt-transparent'), handsWrap: $('hands-wrap'), hands: $('hands'),
-  sizeInfo: $('size-info'), setFile: $('set-file'), setStatus: $('set-status'), setRemove: $('btn-set-remove'), useCustom: $('opt-custom')
+  sizeInfo: $('size-info'), out: $('out'), pensWrap: $('pens-wrap'), editor: $('editor'), textFeedback: $('text-feedback'), setFile: $('set-file'), setStatus: $('set-status'), setRemove: $('btn-set-remove'), useCustom: $('opt-custom')
 };
 let glyphSet = null;                       // vlastní nahraná sada písmen (píše se jí jen po zapnutí volby)
 let builtinSet = null;                     // vestavěná Písanka Školeeq (sada-skoleeq.json)
@@ -52,7 +52,7 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const data = {
-      text: els.text.value, colors: L.toRuns(state.colors), ink: state.ink, mode: mode(), look: state.look, hand: state.hand, glyphSet
+      text: els.text.value, colors: L.toRuns(state.colors), ink: state.ink, mode: mode(), output: output(), look: state.look, hand: state.hand, glyphSet
     };
     for (const k of SETTINGS) data[k] = els[k].value;
     for (const k of SWITCHES) data[k] = els[k].checked;
@@ -61,6 +61,9 @@ function save() {
 }
 
 const mode = () => document.querySelector('input[name="mode"]:checked')?.value || 'phonetic';
+/** Co chce uživatel dostat: 'image' = psací písmo jako obrázek, 'text' = jen text azbukou ke zkopírování. */
+const output = () => document.querySelector('input[name="output"]:checked')?.value || 'image';
+const imageOn = () => output() === 'image';
 
 // ---------- Vkládání textu ----------
 function insertAtCursor(ins, del = 0) {
@@ -89,6 +92,28 @@ els.text.addEventListener('beforeinput', e => {
   if (!changed) return;
   e.preventDefault();
   insertAtCursor(out, del);
+});
+
+// ---------- Přízvuk: tlačítko a zkratka Ctrl + ´ (jako Ctrl+B pro tučné ve Wordu) ----------
+function applyStress() {
+  const t = els.text;
+  const r = L.toggleStress(t.value, t.selectionStart, t.selectionEnd);
+  t.focus();
+  if (!r) { sayText('Přízvuk patří nad samohlásku. Dej kurzor hned za ni, nebo ji označ.', false); return; }
+  const sel = t.selectionStart !== t.selectionEnd ? [t.selectionStart, r.cursor] : [r.cursor, r.cursor];
+  t.setRangeText(r.text, 0, t.value.length);
+  t.setSelectionRange(...sel);
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+  // čárka má barvu svého písmena
+  if (r.added) { state.colors[r.index + 1] = colorAt(r.index); renderMirror(); }
+  sayText('');
+}
+$('btn-stress').addEventListener('click', applyStress);
+const isStressShortcut = e => (e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'Equal' || e.key === '´' || e.key === 'Dead');
+els.text.addEventListener('keydown', e => {
+  if (e.isComposing || !isStressShortcut(e)) return;
+  e.preventDefault();
+  applyStress();
 });
 
 // Režim ЙЦУКЕН: rozhoduje fyzická klávesa (event.code), ne české rozložení.
@@ -191,6 +216,20 @@ function buildKeyboard() {
     }
     els.kbd.append(div);
   }
+  const row = document.createElement('div');
+  row.className = 'kbd__row';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'key key--stress';
+  b.setAttribute('aria-label', 'Přízvuk nad samohlásku před kurzorem');
+  b.append(document.createTextNode('а́'));
+  const s = document.createElement('small');
+  s.textContent = 'přízvuk · Ctrl+´';
+  s.setAttribute('aria-hidden', 'true');
+  b.append(s);
+  b.addEventListener('click', applyStress);
+  row.append(b);
+  els.kbd.append(row);
 }
 function flashKey(code) {
   const b = els.kbd.querySelector(`[data-code="${code}"]`);
@@ -216,8 +255,8 @@ const opts = () => ({
 });
 
 // Záložní kreslení písmem Bad Script (než se sada načte, nebo když se nenačte vůbec).
-function fontLayout(ctx, text, o) {
-  const fontCss = `${o.size}px "${FALLBACK}"`;
+function fontLayout(ctx, text, o, colorOf, family = `"${FALLBACK}"`) {
+  const fontCss = `${o.size}px ${family}`;
   ctx.font = fontCss;
   const pad = Math.round(o.size * 0.35);
   const wrapped = L.wrapText(text, s => ctx.measureText(s).width, o.maxWidth - 2 * pad);
@@ -234,11 +273,12 @@ function fontLayout(ctx, text, o) {
     ctx.textBaseline = 'alphabetic';
     let offset = 0;
     lines.forEach((line, li) => {
-      let x = lay.x;
-      for (let k = 0; k < line.length; k++) {
-        ctx.fillStyle = colorAt(offset + k);
-        ctx.fillText(line[k], x, lay.baselines[li]);
-        x += ctx.measureText(line[k]).width;
+      let x = lay.x, k = 0;
+      for (const cl of L.clusters(line)) {          // písmeno i s přízvukem kreslit najednou
+        ctx.fillStyle = colorOf(offset + k);
+        ctx.fillText(cl, x, lay.baselines[li]);
+        x += ctx.measureText(cl).width;
+        k += cl.length;
       }
       offset += line.length + 1;
     });
@@ -247,7 +287,7 @@ function fontLayout(ctx, text, o) {
 }
 
 // Rozvržení sadou písmen. Znaky mimo sadu (čísla, interpunkce) píše tenké Bad Script.
-function handLayout(ctx, text, o, set) {
+function handLayout(ctx, text, o, set, colorOf) {
   const u = o.size * 0.42;                       // střední výška v px
   ctx.font = `${o.size}px "${FALLBACK}"`;
   const fbX = (ctx.measureText('х').actualBoundingBoxAscent || o.size * 0.4) / o.size;
@@ -268,7 +308,7 @@ function handLayout(ctx, text, o, set) {
   return {
     width, height, baselines, xHeight: u, capHeight: 2 * u,
     paint: () => hl.lines.forEach((l, i) => H.drawLine(ctx, l, {
-      ox: pad, baseline: baselines[i], u, color: state.ink, colorOf: colorAt, pen: hl.pen * o.penScale,
+      ox: pad, baseline: baselines[i], u, color: state.ink, colorOf, pen: hl.pen * o.penScale,
       drawText: (ch, x, y, c) => { ctx.font = `${fbSize}px "${FALLBACK}"`; ctx.fillStyle = c; ctx.fillText(ch, x, y); }
     }))
   };
@@ -288,9 +328,11 @@ function loadBuiltin() {
 
 function draw(canvas, scale, o = opts()) {
   const ctx = canvas.getContext('2d');
-  const text = els.text.value.replace(/\s+$/, '') || ' ';
+  // v psacím písmu přízvuky zatím nekreslíme; barvy dál podle původních pozic znaků
+  const { text, map } = L.stripStress(els.text.value.replace(/\s+$/, ''));
+  const colorOf = i => colorAt(map[i]);
   const set = activeSet();
-  const lay = set ? handLayout(ctx, text, o, set) : fontLayout(ctx, text, o);
+  const lay = set ? handLayout(ctx, text || ' ', o, set, colorOf) : fontLayout(ctx, text || ' ', o, colorOf);
 
   canvas.width = Math.max(1, Math.round(lay.width * scale));
   canvas.height = Math.max(1, Math.round(lay.height * scale));
@@ -318,6 +360,7 @@ function draw(canvas, scale, o = opts()) {
 let raf = 0;
 function render() {
   cancelAnimationFrame(raf);
+  if (!imageOn()) return;                    // bez obrázku není co kreslit
   raf = requestAnimationFrame(async () => {
     const o = opts();
     if (!builtinSet) loadBuiltin().then(() => { if (builtinSet) { render(); drawHands(); } });
@@ -381,11 +424,36 @@ function setLook(look) {
 }
 document.querySelectorAll('input[name="look"]').forEach(r => r.addEventListener('change', () => { setLook(r.value); render(); save(); }));
 
-// ---------- Export ----------
-function say(msg, good = true) {
-  els.feedback.textContent = msg;
-  els.feedback.className = `feedback ${good ? 'is-good' : 'is-bad'}`;
+// ---------- Co chci dostat: obrázek psacím písmem, nebo jen text ----------
+// Když chce uživatel jen text, obrázek ani barvy pera nepotřebuje – celou část schováme.
+function onOutput() {
+  const on = imageOn();
+  els.out.hidden = !on;
+  els.pensWrap.hidden = !on;
+  els.editor.classList.toggle('is-plain', !on);
+  if (on) { render(); drawHands(); }
 }
+document.querySelectorAll('input[name="output"]').forEach(r => r.addEventListener('change', () => { onOutput(); save(); }));
+
+$('btn-copy-text').addEventListener('click', async () => {
+  const t = els.text;
+  if (!t.value.trim()) { sayText('Nejdřív napiš nějaký text.', false); return; }
+  try {
+    await navigator.clipboard.writeText(t.value);
+    sayText('✔ Text je ve schránce, i s přízvuky. Vlož ho kamkoli (Ctrl + V).');
+  } catch {
+    t.focus();
+    t.select();
+    sayText('Prohlížeč nepovolil kopírování. Text je označený – zkopíruj ho klávesami Ctrl + C.', false);
+  }
+});
+
+// ---------- Export ----------
+function say(msg, good = true, el = els.feedback) {
+  el.textContent = msg;
+  el.className = msg ? `feedback ${good ? 'is-good' : 'is-bad'}` : 'feedback';
+}
+const sayText = (msg, good = true) => say(msg, good, els.textFeedback);
 
 async function makePng() {
   const o = opts();
@@ -435,11 +503,11 @@ function setText(value) {
 }
 $('btn-translit').addEventListener('click', () => {
   setText(L.transliterate(els.text.value));
-  say('✔ Latinka je přepsaná na azbuku. Zkontroluj й, ь a ъ – ty se z latinky nedají vždy poznat.');
+  sayText('✔ Latinka je přepsaná na azbuku. Zkontroluj й, ь a ъ – ty se z latinky nedají vždy poznat.');
 });
 $('btn-alphabet').addEventListener('click', () => setText((els.text.value ? els.text.value.replace(/\n?$/, '\n') : '') + L.alphabetPairs()));
 $('btn-sample').addEventListener('click', () => setText(SAMPLE));
-$('btn-clear').addEventListener('click', () => { setText(''); els.feedback.textContent = ''; els.feedback.className = 'feedback'; });
+$('btn-clear').addEventListener('click', () => { setText(''); say(''); sayText(''); });
 
 // ---------- Nastavení ----------
 function onMode() {
@@ -499,6 +567,7 @@ const saved = load();
 els.text.value = typeof saved.text === 'string' ? saved.text.slice(0, 5000) : SAMPLE;
 const savedMode = document.querySelector(`input[name="mode"][value="${CSS.escape(String(saved.mode || ''))}"]`);
 if (savedMode) savedMode.checked = true;
+if (saved.output === 'text') document.querySelector('input[name="output"][value="text"]').checked = true;
 for (const k of SETTINGS) {
   if (saved[k] && [...els[k].options].some(op => op.value === saved[k])) els[k].value = saved[k];
 }
@@ -515,6 +584,7 @@ setLook(saved.look);
 // nahranou sadou se píše, jen když to uživatel zapnul (starší verze: v nabídce Písmo byla vybraná „Vlastní sada“)
 if (saved.glyphSet && !H.validateSet(saved.glyphSet).length) setGlyphSet(saved.glyphSet, saved.useCustom === true || (saved.useCustom === undefined && saved.font === 'custom'));
 els.help.textContent = HELP[mode()];
+onOutput();
 buildPens();
 buildKeyboard();
 buildHands();

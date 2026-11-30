@@ -204,3 +204,36 @@ test('320 px bez vodorovného scrollu @mobile', async ({ page }) => {
   await page.locator('#kbd-wrap summary').click();
   await expectNoHorizontalScroll(page);
 });
+
+test('přízvuk zkratkou i tlačítkem, režim „jen text“ bez obrázku a kopírování textu', async ({ page }) => {
+  const errors = watchErrors(page);
+  const text = page.locator('#text');
+  await text.fill('');
+  await text.click();
+  await page.keyboard.type('poka');
+  await page.keyboard.press('Control+Equal');
+  await expect(text).toHaveValue('пока́');
+  await page.keyboard.press('Control+Equal');
+  await expect(text).toHaveValue('пока');
+  await page.getByRole('button', { name: /^Přízvuk/ }).click();
+  await expect(text).toHaveValue('пока́');
+  await page.locator('#kbd-wrap summary').click();
+  await page.getByRole('button', { name: 'Přízvuk nad samohlásku před kurzorem' }).click();
+  await expect(text).toHaveValue('пока');
+
+  await expect(page.locator('#out')).toBeVisible();
+  await page.getByLabel(/Jen text azbukou/).check();
+  await expect(page.locator('#out')).toBeHidden();       // obrázek psacím písmem ani barvy nejsou potřeba
+  await expect(page.locator('#pens-wrap')).toBeHidden();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Kopírovat text' }).click();
+  await expect(page.locator('#text-feedback')).toContainText('schránce');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('пока');
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(page.getByLabel(/Jen text azbukou/)).toBeChecked();
+  await expect(page.locator('#out')).toBeHidden();
+  await page.getByLabel(/Psací písmo jako obrázek/).check();
+  await expect(page.locator('#out')).toBeVisible();
+  expect(errors).toEqual([]);
+});

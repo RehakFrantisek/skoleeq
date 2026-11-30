@@ -21,7 +21,15 @@
   <main id="hra" tabindex="-1">
     <section class="screen" aria-labelledby="title-h">
       <h1 id="title-h">Psací azbuka</h1>
-      <p class="lead">Napiš nebo vlož text azbukou a hned ho uvidíš <strong>psacím písmem</strong>. Hotový obrázek stáhneš nebo zkopíruješ do pracovního listu.</p>
+      <p class="lead">Napiš text azbukou – klidně i s přízvukem (пока́) – a zkopíruj ho, nebo ho převeď na <strong>psací písmo</strong> jako obrázek do pracovního listu.</p>
+
+      <fieldset class="modes modes--output">
+        <legend>Co chceš dostat</legend>
+        <label class="choice"><input type="radio" name="output" value="image" checked>
+          <span><b>Psací písmo jako obrázek</b><br><small>do pracovního listu nebo Wordu</small></span></label>
+        <label class="choice"><input type="radio" name="output" value="text">
+          <span><b>Jen text azbukou</b><br><small>ke zkopírování, i s přízvuky</small></span></label>
+      </fieldset>
 
       <fieldset class="modes">
         <legend>Jak píšu na české klávesnici</legend>
@@ -31,25 +39,35 @@
           <span><b>Ruské rozložení ЙЦУКЕН</b><br><small>F → а, Q → й (jako ruská klávesnice)</small></span></label>
       </fieldset>
 
-      <div class="pens" role="group" aria-labelledby="pens-h">
-        <span class="pens__label" id="pens-h">Barva</span>
-        <div class="pens__list" id="pens"></div>
-        <button class="btn btn--ghost btn--small" id="btn-color-all" type="button">Celý text touto barvou</button>
+      <div class="field-head">
+        <label class="field-label" for="text">Text azbukou</label>
+        <div class="toolbar" role="group" aria-label="Úpravy textu">
+          <button class="btn btn--ghost btn--small btn--stress" id="btn-stress" type="button" aria-describedby="stress-help" aria-keyshortcuts="Control+Equal">Přízvuk <span aria-hidden="true">а́</span></button>
+          <button class="btn btn--ghost btn--small" id="btn-copy-text" type="button">Kopírovat text</button>
+        </div>
       </div>
-      <p class="muted small" id="pens-help">Barva platí pro to, co napíšeš dál. Když nejdřív text označíš, barvu změníš jen jemu.</p>
-
-      <label class="field-label" for="text">Text (tiskací azbuka)</label>
-      <div class="editor">
+      <div class="editor" id="editor">
         <div class="editor__mirror" id="mirror" aria-hidden="true"></div>
-        <textarea id="text" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="mode-help"></textarea>
+        <textarea id="text" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="mode-help stress-help"></textarea>
       </div>
       <p class="muted small" id="mode-help" aria-live="polite"></p>
+      <p class="muted small" id="stress-help">Přízvuk: dej kurzor hned za samohlásku (nebo ji označ) a stiskni <kbd>Ctrl</kbd> + <kbd>´</kbd> – klávesa vlevo od Backspace. Druhým stiskem ho odebereš.</p>
+      <div class="feedback" id="text-feedback" role="status" aria-live="polite"></div>
 
       <div class="row">
         <button class="btn btn--ghost btn--small" id="btn-translit" type="button">Přepsat latinku na azbuku</button>
         <button class="btn btn--ghost btn--small" id="btn-alphabet" type="button">Vložit celou abecedu</button>
         <button class="btn btn--ghost btn--small" id="btn-sample" type="button">Ukázka</button>
         <button class="btn btn--ghost btn--small" id="btn-clear" type="button">Smazat text</button>
+      </div>
+
+      <div id="pens-wrap">
+        <div class="pens" role="group" aria-labelledby="pens-h">
+          <span class="pens__label" id="pens-h">Barva písma</span>
+          <div class="pens__list" id="pens"></div>
+          <button class="btn btn--ghost btn--small" id="btn-color-all" type="button">Celý text touto barvou</button>
+        </div>
+        <p class="muted small" id="pens-help">Barva platí pro to, co napíšeš dál. Když nejdřív text označíš, barvu změníš jen jemu.</p>
       </div>
 
       <details class="kbd-wrap" id="kbd-wrap">
@@ -61,7 +79,7 @@
       </details>
     </section>
 
-    <section class="screen" aria-labelledby="out-h">
+    <section class="screen" id="out" aria-labelledby="out-h">
       <h2 id="out-h">Psacím písmem</h2>
       <div class="preview" id="preview-wrap">
         <canvas id="preview" role="img" aria-label="Náhled psacího písma"></canvas>

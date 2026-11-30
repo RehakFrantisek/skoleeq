@@ -175,3 +175,53 @@ export function spliceColors(colors, oldText, newText, pen) {
   next.splice(p, removed, ...Array(inserted).fill(fill));
   return next;
 }
+
+// ---------- Přízvuk (čárka nad samohláskou, např. пока́) ----------
+/** Kombinační čárka U+0301, kterou píšou slovníky (пока́ = а + U+0301). */
+export const STRESS = '́';
+const VOWELS = 'аеёиоуыэюяАЕЁИОУЫЭЮЯ';
+export const isVowel = ch => VOWELS.includes(ch);
+
+/**
+ * Přidá nebo odebere přízvuk (jako Ctrl+B pro tučné ve Wordu).
+ * Bez výběru: samohláska těsně před kurzorem. S výběrem: první samohláska ve výběru.
+ * @returns {{text: string, index: number, added: boolean, cursor: number} | null} null = není na co dát přízvuk
+ */
+export function toggleStress(text, start, end = start) {
+  let i = -1;
+  if (end > start) {
+    for (let k = start; k < end; k++) if (isVowel(text[k])) { i = k; break; }
+  } else {
+    let k = start - 1;
+    if (text[k] === STRESS) k--;
+    if (isVowel(text[k])) i = k;
+  }
+  if (i < 0) return null;
+  const has = text[i + 1] === STRESS;
+  const next = has ? text.slice(0, i + 1) + text.slice(i + 2) : text.slice(0, i + 1) + STRESS + text.slice(i + 1);
+  const shift = has ? -1 : 1;
+  const move = p => (p > i ? p + shift : p);
+  return { text: next, index: i, added: !has, cursor: end > start ? move(end) : move(start) };
+}
+
+/** Text bez přízvuků a k němu původní pozice znaků (aby barvy podle pozice seděly i po odebrání). */
+export function stripStress(text) {
+  let out = '';
+  const map = [];
+  for (let k = 0; k < text.length; k++) {
+    if (text[k] === STRESS) continue;
+    out += text[k];
+    map.push(k);
+  }
+  return { text: out, map };
+}
+
+/** Rozdělí řádek na shluky „písmeno + jeho kombinační znaménka“, aby se přízvuk kreslil spolu s písmenem. */
+export function clusters(line) {
+  const out = [];
+  for (const ch of line) {
+    if (/[̀-ͯ]/.test(ch) && out.length) out[out.length - 1] += ch;
+    else out.push(ch);
+  }
+  return out;
+}

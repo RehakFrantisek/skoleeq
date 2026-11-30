@@ -128,3 +128,14 @@ select { min-height: var(--ds-tap); padding: .3rem .5rem; font: 400 1rem var(--d
 .file-btn { position: relative; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .file-btn:focus-within { outline: 3px solid var(--ds-focus); outline-offset: 3px; }
+
+/* Přízvuk, panel nad textem, volba výsledku */
+.btn--stress span { font-size: 1.1em; margin-left: .3em; }
+kbd { display: inline-block; padding: 0 .35em; border: 1px solid var(--ds-line); border-radius: 4px; background: #fff; font: inherit; font-weight: 700; line-height: 1.4; }
+.key--stress { min-width: 120px; }
+.modes--output { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.field-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem 1rem; margin-top: 1.25rem; }
+.field-head .field-label { margin: 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: .5rem; }
+#stress-help { margin: .35rem 0 0; }
+.editor.is-plain .editor__mirror span { color: var(--ds-ink) !important; }
