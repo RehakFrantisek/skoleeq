@@ -107,7 +107,7 @@ const SOLVE = {
     for (const id of ['p1', 'p2', 'p4']) await align(p, id, 'left');
     for (const id of ['l1', 'l2', 'l3']) await list(p, id, 'bullet');
     await mark(p, 'p1', 'Šroubci', 'b');
-    await addImage(p, 'p1', 'Soutěžní robot', 'Robot týmu Šroubci na dráze');
+    await addImage(p, 'p1', 'Soutěžní robot', 'robot');
   },
   'redaktor-pod-tlakem': async p => {
     await style(p, 't', 'heading1'); await style(p, 's1', 'heading2'); await style(p, 's2', 'heading2');

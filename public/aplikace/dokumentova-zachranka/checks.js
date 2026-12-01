@@ -153,6 +153,7 @@ export function evaluateObjective(o, doc, initial) {
           : `Napiš do popisku aspoň ${o.commaWords} slova a odděl je čárkou, např. „záhon, zelenina, jaro“.`);
       }
       const words = normSpaces(img.caption).trim().split(/\s+/).filter(w => /[\p{L}\d]/u.test(w));
+      if (!words.length && o.mustInclude) return r(false, `Popisek je prázdný – napiš do něj ${q(o.mustInclude[0])}.`);
       if (words.length < (o.minWords || 2)) return r(false, `Popisek je příliš krátký – napiš aspoň ${o.minWords || 2} slova.`);
       const low = img.caption.toLocaleLowerCase('cs');
       if (o.mustInclude && !o.mustInclude.some(w => low.includes(w))) return r(false, `Popisek neříká, co je na obrázku (chybí slovo jako ${q(o.mustInclude[0])}).`);

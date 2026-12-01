@@ -220,7 +220,7 @@ export const MISSIONS = [
   {
     id: 'clanek-do-casopisu', title: 'Článek do časopisu', grade: 7, difficulty: 'expert',
     story: 'Článek o úspěchu robotického kroužku dorazil jako jeden dlouhý neformátovaný text. Za hodinu se tiskne.',
-    instructions: 'Uprav článek podle kontrolního seznamu: nadpisy, seznam, obrázek s popiskem, zvýraznění a zarovnání. Kontrola ti po každém kole ukáže, co ještě chybí.',
+    instructions: 'Uprav článek podle kontrolního seznamu: nadpisy, seznam, obrázek s popiskem „robot“, zvýraznění a zarovnání. Kontrola ti po každém kole ukáže, co ještě chybí.',
     initialDocument: [
       { id: 't', text: 'Šroubci vyhráli krajské kolo' },
       { id: 'sub', text: 'Robotický kroužek slaví první velký úspěch' },
@@ -243,7 +243,7 @@ export const MISSIONS = [
       { kind: 'type', block: 's2', type: 'heading2', label: '„Co je čeká dál“ je Nadpis 2' },
       { kind: 'list', blocks: ['l1', 'l2', 'l3'], list: 'bullet', ordered: true, label: 'Vlastnosti robota tvoří odrážkový seznam' },
       { kind: 'image', src: 'robot', after: 'p1', label: 'Ilustrace robota je hned za prvním odstavcem' },
-      { kind: 'caption', src: 'robot', minWords: 3, mustInclude: ['robot'], label: 'Obrázek má popisek se slovem „robot“' },
+      { kind: 'caption', src: 'robot', minWords: 1, mustInclude: ['robot'], label: 'Obrázek má popisek „robot“' },
       { kind: 'mark', block: 'p1', text: 'Šroubci', mark: 'b', label: 'Název týmu v prvním odstavci je tučně' },
       { kind: 'alignOthers', except: ['t', 'sub'], align: 'left', label: 'Ostatní text je zarovnaný vlevo' },
       { kind: 'countType', type: 'heading1', count: 1, label: 'V článku je jen jeden Nadpis 1' }
@@ -251,7 +251,7 @@ export const MISSIONS = [
     hints: [
       'Článek má jasnou hierarchii: titul → podtitul → podnadpisy kapitol → text. Každá úroveň má svůj styl.',
       'Začni nadpisy (první dva řádky a dva krátké řádky uprostřed), pak seznam, obrázek a zarovnání.',
-      'Styly: titul Nadpis 1, podtitul a oba podnadpisy Nadpis 2. Tři řádky pod „Co jejich robot umí:“ → Odrážky. Klikni do prvního odstavce → Vložit obrázek → Soutěžní robot → popisek. Označ „Šroubci“ v prvním odstavci → B. Zarovnání zkontroluj u každého bloku.'
+      'Styly: titul Nadpis 1, podtitul a oba podnadpisy Nadpis 2. Tři řádky pod „Co jejich robot umí:“ → Odrážky. Klikni do prvního odstavce → Vložit obrázek → Soutěžní robot → do popisku napiš „robot“. Označ „Šroubci“ v prvním odstavci → B. Zarovnání zkontroluj u každého bloku.'
     ],
     successExplanation: 'Dobře naformátovaný článek má hierarchii nadpisů, krátké seznamy, obrázek s popiskem a střídmé zvýraznění.'
   },

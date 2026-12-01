@@ -223,7 +223,10 @@ const SOLUTIONS = {
     d = M.setAlign(d, ['t', 'sub'], 'center');
     d = M.setAlign(d, ['p1', 'p2', 'p4'], 'left');
     d = M.setType(d, ['l1', 'l2', 'l3'], 'bullet');
-    d = M.setImage(M.insertImage(d, 'p1', 'robot', 'img'), 'img', { caption: 'Robot týmu Šroubci na dráze' });
+    d = M.insertImage(d, 'p1', 'robot', 'img');
+    const capObj = MISSIONS.find(x => x.id === 'clanek-do-casopisu').objectives.find(o => o.kind === 'caption');
+    assert.match(evaluateObjective(capObj, d, d).detail, /prázdný.*robot/, 'prázdný popisek řekne, co napsat');
+    d = M.setImage(d, 'img', { caption: 'robot' }); // stačí jedno slovo „robot“
     return mark(d, 'p1', 'Šroubci', 'b');
   },
   'redaktor-pod-tlakem': d => {
