@@ -144,6 +144,17 @@ export function move(doc, id, delta) {
   return out;
 }
 
+/** Přesune blok na pozici `index` ve výsledném dokumentu (přetažení úchytem). */
+export function moveTo(doc, id, index) {
+  const i = doc.findIndex(b => b.id === id);
+  const j = Math.max(0, Math.min(doc.length - 1, index));
+  if (i < 0 || i === j) return doc;
+  const out = doc.slice();
+  const [b] = out.splice(i, 1);
+  out.splice(j, 0, b);
+  return out;
+}
+
 let imgSeq = 0;
 export function insertImage(doc, afterId, src, newId = `img-${Date.now().toString(36)}-${++imgSeq}`) {
   const i = afterId ? doc.findIndex(b => b.id === afterId) : doc.length - 1;

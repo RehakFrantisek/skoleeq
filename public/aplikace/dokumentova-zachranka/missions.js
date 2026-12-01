@@ -137,7 +137,7 @@ export const MISSIONS = [
     hints: [
       'Reportáž vypráví události v čase. Hledej slova, která čas prozrazují.',
       'Všímej si začátků odstavců: Ráno, Potom, Kolem poledne, Odpoledne, Na závěr.',
-      'Klikni do odstavce „Den Země jsme letos…“ a tlačítkem „Posunout nahoru“ ho dej hned pod nadpis. Pak pokračuj odstavcem „Potom…“.'
+      'Klikni do odstavce „Den Země jsme letos…“ chyť ho za úchyt ⋮⋮ vlevo od něj a přetáhni hned pod nadpis. Pak pokračuj odstavcem „Potom…“.'
     ],
     successExplanation: 'Odstavce mají návaznost. Pořadí měníš přesunem celého odstavce, ne přepisováním textu.'
   },
@@ -162,7 +162,7 @@ export const MISSIONS = [
     hints: [
       'Když na pořadí záleží (postup, návod), použij číslovaný seznam.',
       'Logika: nejdřív přestat pracovat, pak zavřít okna, seřadit se, odejít a nakonec počkat na shromaždišti.',
-      'Přesuň krok „Přeruš práci…“ hned pod úvodní větu (Posunout nahoru), pak seřaď ostatní. Nakonec do každého kroku klikni a stiskni Číslování.'
+      'Přesuň krok „Přeruš práci…“ hned pod úvodní větu (přetáhni ho za úchyt ⋮⋮ vlevo), pak seřaď ostatní. Nakonec do každého kroku klikni a stiskni Číslování.'
     ],
     successExplanation: 'Číslovaný seznam je pro postupy, kde záleží na pořadí. Odrážky jsou pro výčty, kde nezáleží.'
   },

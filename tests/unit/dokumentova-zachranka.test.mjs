@@ -65,6 +65,10 @@ test('setType, toggleList, setAlign, move, obrázek', () => {
   assert.equal(M.find(d, 'c').align, 'center');
   assert.deepEqual(M.move(d, 'c', -1).map(b => b.id), ['a', 'c', 'b']);
   assert.equal(M.move(d, 'a', -1), d, 'první blok výš nejde');
+  assert.deepEqual(M.moveTo(d, 'c', 0).map(b => b.id), ['c', 'a', 'b'], 'přetažení na začátek');
+  assert.deepEqual(M.moveTo(d, 'a', 2).map(b => b.id), ['b', 'c', 'a'], 'přetažení na konec');
+  assert.deepEqual(M.moveTo(d, 'a', 99).map(b => b.id), ['b', 'c', 'a'], 'index se ořízne');
+  assert.equal(M.moveTo(d, 'b', 1), d, 'na stejné místo = beze změny');
   d = M.insertImage(d, 'a', 'robot', 'img1');
   assert.deepEqual(d.map(b => b.id), ['a', 'img1', 'b', 'c']);
   d = M.setImage(d, 'img1', { caption: 'Náš\nrobot', position: 'right' });

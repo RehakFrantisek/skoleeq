@@ -203,9 +203,155 @@ function render(restore) {
   const paper = $('paper');
   paper.replaceChildren(renderDoc(S.hist.doc, true));
   if (S.current) paper.querySelector(`[data-id="${S.current}"]`)?.classList.add('is-current');
+  renderGrips();
   if (restore) restoreSelection(restore);
   updateToolbar();
 }
+
+/* ================= Úchyty pro přetažení bloků ================= */
+/* Úchyty leží v samostatné vrstvě mimo contenteditable bloky (nemíchají se do textu)
+   a zarovnávají se k blokům podle jejich polohy. */
+function blockName(b) { return b.type === 'image' ? `obrázek ${illustration(b.src)?.label || ''}`.trim() : `„${M.shortText(b.text, 30)}“`; }
+
+function renderGrips() {
+  const layer = el('div', { class: 'grips' });
+  for (const b of S.hist.doc) {
+    layer.append(el('button', {
+      type: 'button', class: 'grip' + (b.id === S.current ? ' is-current' : ''), 'data-grip': b.id,
+      title: 'Přetáhni a přesuň (šipky nahoru/dolů)',
+      'aria-label': `Přesunout ${b.type === 'image' ? '' : M.TYPE_LABELS[b.type].toLowerCase() + ' '}${blockName(b)}. Šipkou nahoru nebo dolů posuneš.`
+    }));
+  }
+  $('paper').append(layer);
+  positionGrips();
+}
+
+function positionGrips() {
+  const paper = $('paper');
+  const layer = paper.querySelector('.grips');
+  if (!layer) return;
+  const top0 = paper.getBoundingClientRect().top;
+  for (const g of layer.children) {
+    const n = paper.querySelector(`[data-id="${g.dataset.grip}"]`);
+    if (!n) continue;
+    const r = n.getBoundingClientRect();
+    const h = Math.max(32, r.height);
+    g.style.top = `${r.top - top0 + (r.height - h) / 2}px`;
+    g.style.height = `${h}px`;
+  }
+}
+if ('ResizeObserver' in window) new ResizeObserver(() => positionGrips()).observe($('paper'));
+
+function moveBlock(id, delta, viaGrip = false) {
+  const b = M.find(S.hist.doc, id);
+  if (!b) return;
+  const doc = M.move(S.hist.doc, id, delta);
+  if (doc === S.hist.doc) return status(delta < 0 ? 'Blok už je úplně nahoře.' : 'Blok už je úplně dole.');
+  S.current = id;
+  const label = `Přesun ${delta < 0 ? 'nahoru' : 'dolů'}: ${blockName(b)}`;
+  commit(doc, label, null, viaGrip || b.type === 'image' ? null : caretRestore(id));
+  afterMove(id, viaGrip, label);
+}
+
+function afterMove(id, viaGrip, label) {
+  const b = M.find(S.hist.doc, id);
+  if (viaGrip) $('paper').querySelector(`[data-grip="${id}"]`)?.focus({ preventScroll: true });
+  else if (b.type === 'image') focusFigure(id);
+  $('paper').querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+  status(label);
+}
+
+/* Tažení myší, perem i prstem (Pointer Events). */
+let drag = null;
+
+function dropTarget(y) {
+  // mezera mezi bloky, nad kterou je ukazatel: 0 = před prvním, n = za posledním
+  const nodes = [...$('paper').querySelectorAll('[data-id]')];
+  let gap = nodes.length;
+  for (let k = 0; k < nodes.length; k++) {
+    const r = nodes[k].getBoundingClientRect();
+    if (y < r.top + r.height / 2) { gap = k; break; }
+  }
+  return { gap, nodes };
+}
+
+function showDropLine(gap, nodes) {
+  const paper = $('paper');
+  let line = paper.querySelector('.drop-line');
+  if (!line) { line = el('div', { class: 'drop-line', 'aria-hidden': 'true' }); paper.append(line); }
+  const top0 = paper.getBoundingClientRect().top;
+  let y;
+  if (gap === 0) y = nodes[0].getBoundingClientRect().top - 4;
+  else if (gap === nodes.length) y = nodes[gap - 1].getBoundingClientRect().bottom + 4;
+  else y = (nodes[gap - 1].getBoundingClientRect().bottom + nodes[gap].getBoundingClientRect().top) / 2;
+  line.style.top = `${y - top0}px`;
+  line.hidden = false;
+}
+
+function endDrag(apply) {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  document.body.classList.remove('is-dragging');
+  const paper = $('paper');
+  paper.querySelector('.drop-line')?.remove();
+  paper.querySelector('.is-dragged')?.classList.remove('is-dragged');
+  if (!apply || d.to == null) return;
+  const b = M.find(S.hist.doc, d.id);
+  const label = `Přesun: ${blockName(b)}`;
+  S.current = d.id;
+  commit(M.moveTo(S.hist.doc, d.id, d.to), label, null, b.type === 'image' ? null : caretRestore(d.id));
+  afterMove(d.id, false, label);
+}
+
+$('paper').addEventListener('pointerdown', e => {
+  const g = e.target.closest('.grip');
+  if (!g || e.button > 0) return;
+  e.preventDefault(); // nevzít editoru výběr textu
+  g.setPointerCapture(e.pointerId);
+  drag = { id: g.dataset.grip, pointerId: e.pointerId, y0: e.clientY, moved: false, to: null };
+  setCurrent(g.dataset.grip);
+});
+
+$('paper').addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  if (!drag.moved) {
+    if (Math.abs(e.clientY - drag.y0) < 4) return;
+    drag.moved = true;
+    document.body.classList.add('is-dragging');
+    $('paper').querySelector(`[data-id="${drag.id}"]`)?.classList.add('is-dragged');
+  }
+  const { gap, nodes } = dropTarget(e.clientY);
+  const from = S.hist.doc.findIndex(b => b.id === drag.id);
+  const to = gap > from ? gap - 1 : gap;
+  drag.to = to === from ? null : to;
+  if (drag.to == null) $('paper').querySelector('.drop-line')?.setAttribute('hidden', '');
+  else showDropLine(gap, nodes);
+  // u okraje okna stránku posouvej
+  const edge = 90;
+  if (e.clientY < edge + 60) window.scrollBy(0, -12);
+  else if (e.clientY > innerHeight - edge) window.scrollBy(0, 12);
+});
+
+$('paper').addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  if (!drag.moved) {
+    const g = $('paper').querySelector(`[data-grip="${drag.id}"]`);
+    drag = null;
+    g?.focus({ preventScroll: true });
+    status('Úchyt podrž a táhni nahoru nebo dolů. Pustíš ho tam, kde svítí modrá čára.');
+    return;
+  }
+  endDrag(true);
+});
+$('paper').addEventListener('pointercancel', () => endDrag(false));
+$('paper').addEventListener('lostpointercapture', () => { if (drag?.moved) endDrag(true); else drag = null; });
+document.addEventListener('keydown', e => { if (drag && e.key === 'Escape') { e.preventDefault(); endDrag(false); status('Přesun zrušen.'); } });
+
+$('paper').addEventListener('focusin', e => {
+  const g = e.target.closest('.grip');
+  if (g) setCurrent(g.dataset.grip);
+});
 
 /* ================= Výběr textu ↔ pozice znaků ================= */
 function offsetsIn(node) {
@@ -269,6 +415,7 @@ function setCurrent(id) {
   S.current = id;
   for (const n of $('paper').querySelectorAll('.is-current')) n.classList.remove('is-current');
   $('paper').querySelector(`[data-id="${id}"]`)?.classList.add('is-current');
+  $('paper').querySelector(`[data-grip="${id}"]`)?.classList.add('is-current');
   updateToolbar();
 }
 
@@ -321,16 +468,6 @@ function applyAlign(align) {
     return;
   }
   commit(M.setAlign(S.hist.doc, b.id, align), `Zarovnání ${M.ALIGN_LABELS[align]}: „${M.shortText(b.text)}“`, null, caretRestore(b.id));
-}
-
-function moveCurrent(delta) {
-  const b = currentBlock();
-  if (!b) return status('Klikni do odstavce, který chceš přesunout.');
-  const doc = M.move(S.hist.doc, b.id, delta);
-  if (doc === S.hist.doc) return status(delta < 0 ? 'Blok už je úplně nahoře.' : 'Blok už je úplně dole.');
-  commit(doc, `Přesun ${delta < 0 ? 'nahoru' : 'dolů'}: „${M.shortText(b.type === 'image' ? 'obrázek' : b.text)}“`, null, b.type === 'image' ? null : caretRestore(b.id));
-  if (b.type === 'image') focusFigure(b.id);
-  $('paper').querySelector(`[data-id="${b.id}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 
 function caretRestore(id) {
@@ -452,7 +589,7 @@ function syncFromDom(target) {
 paper.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
   const k = (e.key || '').toLowerCase();
-  if (e.key === 'Enter') { e.preventDefault(); status('Nový odstavec v této hře nevytváříš – opravuješ existující bloky.'); return; }
+  if (e.key === 'Enter' && !e.target.closest('.grip')) { e.preventDefault(); status('Nový odstavec v této hře nevytváříš – opravuješ existující bloky.'); return; }
   if (mod && !e.altKey && (k === 'b' || k === 'i' || k === 'u' || ['KeyB', 'KeyI', 'KeyU'].includes(e.code))) {
     e.preventDefault();
     applyMark(k === 'b' || e.code === 'KeyB' ? 'b' : k === 'i' || e.code === 'KeyI' ? 'i' : 'u');
@@ -460,7 +597,15 @@ paper.addEventListener('keydown', e => {
   }
   if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
     e.preventDefault();
-    moveCurrent(e.key === 'ArrowUp' ? -1 : 1);
+    if (S.current) moveBlock(S.current, e.key === 'ArrowUp' ? -1 : 1, !!e.target.closest('.grip'));
+    else status('Klikni do odstavce, který chceš přesunout.');
+    return;
+  }
+  // úchyt vybraný klávesnicí: šipky blok posouvají
+  const grip = e.target.closest?.('.grip');
+  if (grip && !e.altKey && !mod && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault();
+    moveBlock(grip.dataset.grip, e.key === 'ArrowUp' ? -1 : 1, true);
     return;
   }
   // obrázek vybraný klávesnicí: Delete ho odebere
@@ -500,8 +645,6 @@ toolbar.addEventListener('click', e => {
   if (b.dataset.mark) applyMark(b.dataset.mark);
   else if (b.dataset.align) applyAlign(b.dataset.align);
   else if (b.dataset.list) applyList(b.dataset.list);
-  else if (b.id === 'tb-up') moveCurrent(-1);
-  else if (b.id === 'tb-down') moveCurrent(1);
   else if (b.id === 'tb-undo') doUndo();
   else if (b.id === 'tb-redo') doRedo();
   else if (b.id === 'tb-image') $('dlg-img').showModal();

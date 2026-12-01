@@ -18,7 +18,7 @@ Výuková hra portálu Školeeq (formátování dokumentu, hlavně 7. ročník).
 ## Editor – podporovaný rozsah
 
 - Pravda je v modelu (`model.js`), DOM editoru se po každé změně vykreslí znovu. Každý blok je samostatný `contenteditable` – výběr nikdy nepřesáhne jeden blok.
-- **Funguje:** psaní a mazání v bloku, výběr myší i Shift+šipkami, tučně/kurzíva/podtržení (tlačítka i Ctrl+B/I/U), styly Nadpis 1/Nadpis 2/Odstavec, zarovnání vlevo/na střed/vpravo/do bloku, odrážkový a číslovaný seznam, přesun bloku (tlačítka i Alt+Shift+↑/↓), vložení ilustrace ze sady, popisek a umístění obrázku, Zpět/Znovu (tlačítka, Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z), Nový pokus (jde vrátit), tisk / PDF, stažení HTML.
+- **Funguje:** psaní a mazání v bloku, výběr myší i Shift+šipkami, tučně/kurzíva/podtržení (tlačítka i Ctrl+B/I/U), styly Nadpis 1/Nadpis 2/Odstavec, zarovnání vlevo/na střed/vpravo/do bloku, odrážkový a číslovaný seznam, přesun bloku (tažení za úchyt ⋮⋮ vlevo od bloku myší i prstem, na úchytu šipky ↑/↓, v textu Alt+Shift+↑/↓; Esc tažení zruší), vložení ilustrace ze sady, popisek a umístění obrázku, Zpět/Znovu (tlačítka, Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z), Nový pokus (jde vrátit), tisk / PDF, stažení HTML.
 - **Záměrně ne:** Enter nevytváří nový odstavec (mise opravují existující bloky), vkládání ze schránky bere jen čistý text (cizí HTML se zahodí), přetahování textu myší je vypnuté.
 - Psaní ve stejném bloku se pro Zpět slučuje do jednoho kroku.
 

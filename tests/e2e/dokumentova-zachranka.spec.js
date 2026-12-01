@@ -45,15 +45,30 @@ async function setText(page, id, text) {
   await page.keyboard.type(text);
   await expect(blk(page, id)).toHaveText(text);
 }
-/** Seřadí bloky jen tlačítkem „Posunout nahoru“. */
+const docOrder = page => page.locator('#paper [data-id]').evaluateAll(ns => ns.map(n => n.dataset.id));
+/** Seřadí bloky přetažením myší za úchyt ⋮⋮ (pustí se nad horní polovinou cílového bloku). */
 async function arrange(page, ids) {
+  for (let k = 1; k < ids.length; k++) {
+    const order = await docOrder(page);
+    if (order.indexOf(ids[k]) === k) continue;
+    const grip = await page.locator(`#paper [data-grip="${ids[k]}"]`).boundingBox();
+    const target = await page.locator(`#paper [data-id="${order[k]}"]`).boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, target.y + 3, { steps: 8 });
+    await expect(page.locator('#paper .drop-line')).toBeVisible();
+    await page.mouse.up();
+    expect((await docOrder(page)).indexOf(ids[k])).toBe(k);
+  }
+}
+/** Seřadí bloky klávesnicí: úchyt + šipka nahoru. */
+async function arrangeByKeys(page, ids) {
   for (let k = 0; k < ids.length; k++) {
-    for (;;) {
-      const order = await page.locator('#paper [data-id]').evaluateAll(ns => ns.map(n => n.dataset.id));
-      if (order.indexOf(ids[k]) <= k) break;
-      await focusBlock(page, ids[k]);
-      await page.locator('#tb-up').click();
-    }
+    let at = (await docOrder(page)).indexOf(ids[k]);
+    if (at <= k) continue;
+    await page.locator(`#paper [data-grip="${ids[k]}"]`).focus();
+    for (; at > k; at--) await page.keyboard.press('ArrowUp');
+    await expect(page.locator(`#paper [data-grip="${ids[k]}"]`)).toBeFocused();
   }
 }
 async function addImage(page, afterId, label, caption, position) {
@@ -77,7 +92,7 @@ const SOLVE = {
   'rozsypane-informace': async p => { for (const id of ['l1', 'l2', 'l3', 'l4']) await list(p, id, 'bullet'); },
   'pozvanka': async p => { await align(p, 'h', 'center'); for (const id of ['p1', 'p2', 'p3']) await align(p, id, 'left'); },
   'rozbita-reportaz': async p => arrange(p, ['h', 'a', 'b', 'c', 'd', 'e']),
-  'skolni-pravidla': async p => { await arrange(p, ['h', 'p', 's1', 's2', 's3', 's4', 's5']); for (const id of ['s1', 's2', 's3', 's4', 's5']) await list(p, id, 'number'); },
+  'skolni-pravidla': async p => { await arrangeByKeys(p, ['h', 'p', 's1', 's2', 's3', 's4', 's5']); for (const id of ['s1', 's2', 's3', 's4', 's5']) await list(p, id, 'number'); },
   'obrazek-na-uteku': async p => addImage(p, 'p2', 'Záhon se zeleninou', 'Nové vyvýšené záhony se zeleninou'),
   'typograficky-audit': async p => {
     await setText(p, 'p1', 'Ve středu 15. 10. 2026 se v tělocvičně koná turnaj ve florbale.');
