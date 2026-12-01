@@ -283,7 +283,6 @@ export const MISSIONS = [
       { kind: 'typo', rule: 'spaceAfterPunct', label: 'Mezera za čárkou' },
       { kind: 'typo', rule: 'date', label: 'Datum s mezerami' },
       { kind: 'noMark', mark: 'b', blocks: ['p1', 'p2', 'p3', 'p4'], label: 'Běžný text není celý tučně' },
-      { kind: 'caption', src: 'knihy', minWords: 3, mustInclude: ['knih', 'regál', 'polic', 'knihovn'], label: 'Obrázek má popisek' },
       { kind: 'image', src: 'knihy', position: 'center', label: 'Obrázek je na střed' }
     ],
     hints: [],

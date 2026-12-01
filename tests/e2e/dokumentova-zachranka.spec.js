@@ -119,8 +119,6 @@ const SOLVE = {
     await selectText(p, 'p4', 'Slavnostní otevření nového oddělení proběhne 3. 11. 2026 ve velké přestávce.');
     await p.locator('[data-mark="b"]').click(); // zrušit tučné
     const fig = p.locator('#paper figure');
-    await fig.locator('figcaption').click();
-    await p.keyboard.type('Nové knihy v regálu');
     await fig.locator('img').click();
     await p.locator('[data-align="center"]').click();
   }

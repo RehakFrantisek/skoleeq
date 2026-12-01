@@ -239,7 +239,7 @@ const SOLUTIONS = {
     d = M.replaceText(d, 'p4', 'Slavnostní otevření nového oddělení proběhne 3. 11. 2026 ve velké přestávce.');
     const p4 = M.find(d, 'p4');
     d = M.toggleMark(d, 'p4', 0, p4.text.length, 'b');
-    return M.setImage(d, 'img', { caption: 'Nové knihy v regálu', position: 'center' });
+    return M.setImage(d, 'img', { position: 'center' }); // popisek se v misi 10 nekontroluje
   }
 };
 
