@@ -785,7 +785,7 @@ $('btn-html').addEventListener('click', async () => {
       img.setAttribute('src', 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
     } catch { /* necháme relativní cestu */ }
   }
-  const css = 'body{font:16px/1.6 "Segoe UI",system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#132a32}h1{font-size:2rem}h2{font-size:1.4rem}.align-center{text-align:center}.align-right{text-align:right}.align-justify{text-align:justify}figure{margin:1rem 0}figure img{max-width:100%;height:auto}.pos-center{text-align:center}.pos-left{text-align:left}.pos-right{text-align:right}figcaption{font-size:.9rem;color:#52656d}';
+  const css = 'body{font:16px/1.6 "Segoe UI",system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#132a32}h1{font-size:2rem}h2{font-size:1.4rem}.align-center{text-align:center}.align-right{text-align:right}.align-justify{text-align:justify}figure{margin:1rem 0}figure img{max-width:100%;height:auto}.pos-center{text-align:center}.pos-left{text-align:left}.pos-right{text-align:right}figcaption{font-size:.9rem;color:#52656d}h1,h2,p,li,figcaption{white-space:pre-wrap}';
   const title = S.hist.doc.find(b => b.type === 'heading1')?.text || S.mission.title;
   const html = `<!doctype html>\n<html lang="cs">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHtml(title)}</title>\n<style>${css}</style>\n</head>\n<body>\n${art.innerHTML}\n</body>\n</html>\n`;
   const a = el('a', { href: URL.createObjectURL(new Blob([html], { type: 'text/html' })), download: `${S.mission.id}.html` });

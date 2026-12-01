@@ -177,6 +177,9 @@ test('typografie: konkrétní pravidla na textu, ne na CSS', () => {
   const d0 = start(m.id);
   const r0 = evaluate(m, d0, d0);
   assert.equal(r0.results.filter(r => !r.ok && r.kind === 'typo').length, 4);
+  // chyba se ukáže i s místem, mezery jako „·“ (dvě mezery v editoru jinak nejsou vidět)
+  assert.match(r0.results.find(r => r.label === 'Žádné dvě mezery za sebou').detail, /středu··15/);
+  assert.match(evaluateObjective(m.objectives[3], M.replaceText(d0, 'p1', 'Ve středu 15. 10. 2026 se v tělocvičně koná turnaj ve florbale.'), d0).detail, /pátku··10\.10\.2026/);
   // smazat text nejde – kontrola zachování textu
   const cheat = M.replaceText(d0, 'p2', 'Hrají se zápasy.');
   assert.ok(!evaluate(m, cheat, d0).results.find(r => r.kind === 'keepText').ok);

@@ -16,25 +16,38 @@ export const TYPO = {
   doubleSpace: {
     label: 'Žádné dvě mezery za sebou',
     test: t => !/ {2,}/.test(t),
+    where: / {2,}/,
     fail: 'V textu jsou ještě dvě (nebo víc) mezer za sebou.'
   },
   spaceBeforePunct: {
     label: 'Před tečkou, čárkou, otazníkem a vykřičníkem není mezera',
     test: t => !/ [.,!?:;]/.test(t),
+    where: / [.,!?:;]/,
     fail: 'Před interpunkčním znaménkem (. , ! ? : ;) je ještě mezera.'
   },
   spaceAfterPunct: {
     label: 'Za čárkou a za koncem věty je mezera',
     // čárka/tečka/vykřičník/otazník následovaný písmenem bez mezery (čísla a zkratky v datu řeší pravidlo data)
     test: t => !/[,!?;][A-Za-zÁ-žá-ž]/.test(t) && !/[a-zá-ž]\.[A-ZÁ-Ž]/.test(t),
+    where: /[,!?;][A-Za-zÁ-žá-ž]|[a-zá-ž]\.[A-ZÁ-Ž]/,
     fail: 'Za čárkou nebo za koncem věty chybí mezera.'
   },
   date: {
     label: 'Datum je zapsané s mezerami (15. 10. 2026)',
     test: t => !/\d{1,2}\.\d{1,2}\.(\d{4})?/.test(t) && !/\d{1,2}\. \d{1,2}\.\d{4}/.test(t),
+    where: /\d{1,2}\.\d{1,2}\.(\d{4})?|\d{1,2}\. \d{1,2}\.\d{4}/,
     fail: 'Datum se píše s mezerami za tečkami, např. 15. 10. 2026.'
   }
 };
+
+/** Ukáže okolí chyby; mezery jako „·“, aby byly vidět i dvě za sebou. */
+export function typoSpot(rule, text) {
+  const m = rule.where && rule.where.exec(text);
+  if (!m) return `Blok ${q(text)}.`;
+  const a = Math.max(0, m.index - 12), b = Math.min(text.length, m.index + m[0].length + 12);
+  const snip = (a > 0 ? '…' : '') + text.slice(a, b).replace(/ /g, '·') + (b < text.length ? '…' : '');
+  return `Hledej tady: „${snip}“ (· = mezera).`;
+}
 
 /* ---------- Jednotlivé cíle ---------- */
 export function evaluateObjective(o, doc, initial) {
@@ -141,7 +154,7 @@ export function evaluateObjective(o, doc, initial) {
     case 'typo': {
       const rule = TYPO[o.rule];
       const bad = doc.filter(b => isText(b) && (!o.blocks || o.blocks.includes(b.id))).find(b => !rule.test(normSpaces(b.text)));
-      return r(!bad, bad ? `${rule.fail} Blok ${blockName(bad)}.` : '');
+      return r(!bad, bad ? `${rule.fail} ${typoSpot(rule, normSpaces(bad.text))}` : '');
     }
     case 'contains': {
       const b = find(doc, o.block);

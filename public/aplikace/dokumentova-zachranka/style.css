@@ -126,7 +126,8 @@ main { width: min(1440px, 100% - 1.5rem); margin: 1.1rem auto 3rem; }
 .paper .blk-list { margin: 0 0 .7rem; padding-left: 1.6rem; }
 .paper li { margin: .15rem 0; }
 .align-left { text-align: left; } .align-center { text-align: center; } .align-right { text-align: right; } .align-justify { text-align: justify; }
-.blk { position: relative; border-radius: 4px; outline: none; min-height: 1.4em; overflow-wrap: anywhere; }
+/* pre-wrap: dvě mezery za sebou musí být vidět (jinak je HTML sloučí a typografická mise je nehratelná) */
+.blk { position: relative; border-radius: 4px; outline: none; min-height: 1.4em; overflow-wrap: anywhere; white-space: pre-wrap; }
 .paper [contenteditable="true"] { cursor: text; }
 .paper .blk:hover { box-shadow: 0 0 0 1px #c8d6e5; }
 .paper .blk.is-current { box-shadow: 0 0 0 2px var(--ds-action); background: rgba(230, 239, 255, .35); }
@@ -140,7 +141,7 @@ main { width: min(1440px, 100% - 1.5rem); margin: 1.1rem auto 3rem; }
 .blk-img img { width: min(100%, 320px); height: auto; border-radius: 6px; border: 1px solid #d4dee8; }
 .blk-img.pos-left { align-items: flex-start; } .blk-img.pos-center { align-items: center; } .blk-img.pos-right { align-items: flex-end; }
 .paper .blk-img.is-current { box-shadow: 0 0 0 2px var(--ds-action); }
-.blk-img figcaption { min-width: 12rem; max-width: 320px; margin-top: .3rem; padding: .15rem .35rem; font: italic .9rem/1.4 var(--ds-font); color: var(--ds-muted); border-radius: 4px; }
+.blk-img figcaption { white-space: pre-wrap; min-width: 12rem; max-width: 320px; margin-top: .3rem; padding: .15rem .35rem; font: italic .9rem/1.4 var(--ds-font); color: var(--ds-muted); border-radius: 4px; }
 .paper figcaption[contenteditable="true"] { border: 1px dashed #b7c7d6; }
 .paper figcaption[contenteditable="true"]:empty::before { content: attr(data-placeholder); color: #8193a3; }
 .export { justify-content: flex-end; }
