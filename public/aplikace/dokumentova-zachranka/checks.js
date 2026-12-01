@@ -145,6 +145,13 @@ export function evaluateObjective(o, doc, initial) {
     case 'caption': {
       const img = doc.find(b => b.type === 'image' && b.src === o.src);
       if (!img) return r(false, 'Obrázek zatím není vložený.');
+      if (o.commaWords) {
+        // libovolná slova oddělená čárkou, např. „záhon, zelenina, škola“
+        const parts = normSpaces(img.caption).split(',').filter(w => /[\p{L}\d]/u.test(w));
+        return r(parts.length >= o.commaWords, parts.length > 1
+          ? `Popisek má ${parts.length} slova oddělená čárkou, má jich mít aspoň ${o.commaWords}.`
+          : `Napiš do popisku aspoň ${o.commaWords} slova a odděl je čárkou, např. „záhon, zelenina, jaro“.`);
+      }
       const words = normSpaces(img.caption).trim().split(/\s+/).filter(w => /[\p{L}\d]/u.test(w));
       if (words.length < (o.minWords || 2)) return r(false, `Popisek je příliš krátký – napiš aspoň ${o.minWords || 2} slova.`);
       const low = img.caption.toLocaleLowerCase('cs');

@@ -432,7 +432,18 @@ function status(text) { $('status').textContent = text; }
 
 function currentBlock() { return S.current ? M.find(S.hist.doc, S.current) : null; }
 
+/** Aktuální výběr přímo z prohlížeče (selectionchange je asynchronní a po rychlém Ctrl+A ještě nemusel přijít). */
+function syncSelection() {
+  const s = getSelection();
+  if (!s.rangeCount) return;
+  const blk = blockOf(s.anchorNode);
+  if (!blk || !blk.classList.contains('blk') || !$('paper').contains(blk)) return;
+  const o = offsetsIn(blk);
+  if (o) S.sel = { id: blk.dataset.id, start: Math.min(o.start, o.end), end: Math.max(o.start, o.end) };
+}
+
 function applyMark(mark) {
+  syncSelection();
   const { id, start, end } = S.sel;
   const b = id && M.find(S.hist.doc, id);
   if (!b || !M.isText(b) || end <= start) {

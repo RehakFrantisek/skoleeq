@@ -4,7 +4,7 @@
    - u cíle kind:'mark' musí zadaný text přesně existovat v bloku,
    - po úpravě spusť `npm run test:unit` – test ověří, že každá mise je řešitelná.
    Druhy cílů: viz checks.js (type, countType, align, alignOthers, mark, noMark, list, order,
-   first, image, caption, typo, contains). Kontrola, že text zůstal zachovaný, se přidává automaticky. */
+   first, image, caption (minWords + mustInclude, nebo commaWords = slova oddělená čárkou), typo, contains). Kontrola, že text zůstal zachovaný, se přidává automaticky. */
 
 export const ILLUSTRATIONS = [
   { id: 'zahon', label: 'Záhon se zeleninou' },
@@ -169,7 +169,7 @@ export const MISSIONS = [
   {
     id: 'obrazek-na-uteku', title: 'Obrázek na útěku', grade: 7, difficulty: 'pokrocily',
     story: 'Článku o školní zahradě utekl obrázek. Bez něj si čtenáři neumí představit, jak nové záhony vypadají.',
-    instructions: 'Vlož ilustraci „Záhon se zeleninou“ hned za odstavec o záhonech, umísti ji na střed a napiš popisek (aspoň 3 slova), který říká, co je na obrázku.',
+    instructions: 'Vlož ilustraci „Záhon se zeleninou“ hned za odstavec o záhonech, umísti ji na střed a napiš popisek: aspoň 3 slova k obrázku oddělená čárkou (např. „záhon, zelenina, jaro“).',
     initialDocument: [
       { id: 'h', type: 'heading1', text: 'Školní zahrada se probouzí' },
       { id: 'p1', text: 'Na jaře jsme ve školní zahradě odstranili staré listí a opravili plot.' },
@@ -180,12 +180,12 @@ export const MISSIONS = [
       { kind: 'image', src: 'zahon', label: 'Je vložená ilustrace „Záhon se zeleninou“' },
       { kind: 'image', src: 'zahon', after: 'p2', label: 'Obrázek je hned za odstavcem o záhonech' },
       { kind: 'image', src: 'zahon', position: 'center', label: 'Obrázek je umístěný na střed' },
-      { kind: 'caption', src: 'zahon', minWords: 3, mustInclude: ['záhon', 'zelenin', 'ředkv', 'salát', 'bylin', 'zahrad'], label: 'Popisek má aspoň 3 slova a říká, co je na obrázku' }
+      { kind: 'caption', src: 'zahon', commaWords: 3, label: 'Popisek má aspoň 3 slova oddělená čárkou' }
     ],
     hints: [
       'Obrázek patří k textu, o kterém mluví. Popisek čtenáři řekne, co na obrázku vidí.',
       'Obrázek patří za druhý odstavec („Největší radost máme…“).',
-      'Klikni do odstavce „Největší radost…“, stiskni Vložit obrázek a vyber „Záhon se zeleninou“. Klikni do popisku pod obrázkem a napiš třeba „Nové záhony se zeleninou“.'
+      'Klikni do odstavce „Největší radost…“, stiskni Vložit obrázek a vyber „Záhon se zeleninou“. Klikni do popisku pod obrázkem a napiš třeba „záhon, zelenina, jaro“.'
     ],
     successExplanation: 'Obrázek vkládej k místu, o kterém text mluví, a vždy mu dej popisek. Popisek pomáhá i lidem, kteří obrázek nevidí.'
   },

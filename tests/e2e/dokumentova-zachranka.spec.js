@@ -93,7 +93,7 @@ const SOLVE = {
   'pozvanka': async p => { await align(p, 'h', 'center'); for (const id of ['p1', 'p2', 'p3']) await align(p, id, 'left'); },
   'rozbita-reportaz': async p => arrange(p, ['h', 'a', 'b', 'c', 'd', 'e']),
   'skolni-pravidla': async p => { await arrangeByKeys(p, ['h', 'p', 's1', 's2', 's3', 's4', 's5']); for (const id of ['s1', 's2', 's3', 's4', 's5']) await list(p, id, 'number'); },
-  'obrazek-na-uteku': async p => addImage(p, 'p2', 'Záhon se zeleninou', 'Nové vyvýšené záhony se zeleninou'),
+  'obrazek-na-uteku': async p => addImage(p, 'p2', 'Záhon se zeleninou', 'záhon, zelenina, jaro'),
   'typograficky-audit': async p => {
     await setText(p, 'p1', 'Ve středu 15. 10. 2026 se v tělocvičně koná turnaj ve florbale.');
     await setText(p, 'p2', 'Hrají se zápasy pětičlenných týmů, každý tým má aspoň jednu dívku.');

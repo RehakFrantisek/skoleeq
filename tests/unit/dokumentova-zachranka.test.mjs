@@ -166,9 +166,17 @@ test('obrázek: správná ilustrace, místo, umístění a popisek', () => {
   assert.match(evaluateObjective(m.objectives[1], d, d0).detail, /hned za odstavcem/);
   d = M.move(d, 'x', 1);
   assert.ok(evaluateObjective(m.objectives[1], d, d0).ok);
-  assert.match(evaluateObjective(m.objectives[3], M.setImage(d, 'x', { caption: 'Obrázek' }), d0).detail, /krátký/);
-  assert.match(evaluateObjective(m.objectives[3], M.setImage(d, 'x', { caption: 'Tady je hezký obrázek' }), d0).detail, /neříká/);
-  assert.ok(evaluateObjective(m.objectives[3], M.setImage(d, 'x', { caption: 'Nové záhony se zeleninou' }), d0).ok);
+  // mise 7: libovolná 3 slova oddělená čárkou
+  const cap = c => evaluateObjective(m.objectives[3], M.setImage(d, 'x', { caption: c }), d0);
+  assert.ok(cap('záhon, zelenina, jaro').ok);
+  assert.ok(cap('pes,kočka,  auto,').ok, 'mezery a čárka na konci nevadí');
+  assert.match(cap('Nové záhony se zeleninou').detail, /odděl je čárkou/);
+  assert.match(cap('záhon, zelenina').detail, /2 slova/);
+  assert.ok(!cap('a, , ,').ok, 'prázdné části se nepočítají');
+  // popisek s povinnými slovy (jiné mise)
+  const must = { kind: 'caption', src: 'zahon', minWords: 3, mustInclude: ['záhon'], label: 'x' };
+  assert.match(evaluateObjective({ ...must }, M.setImage(d, 'x', { caption: 'Obrázek' }), d0).detail, /krátký/);
+  assert.match(evaluateObjective(must, M.setImage(d, 'x', { caption: 'Tady je hezký obrázek' }), d0).detail, /neříká/);
   assert.match(evaluateObjective(m.objectives[2], M.setImage(d, 'x', { position: 'left' }), d0).detail, /vlevo/);
 });
 
@@ -202,7 +210,7 @@ const SOLUTIONS = {
   'pozvanka': d => M.setAlign(M.setAlign(d, 'h', 'center'), ['p1', 'p2', 'p3'], 'left'),
   'rozbita-reportaz': d => arrange(d, ['h', 'a', 'b', 'c', 'd', 'e']),
   'skolni-pravidla': d => M.setType(arrange(d, ['h', 'p', 's1', 's2', 's3', 's4', 's5']), ['s1', 's2', 's3', 's4', 's5'], 'number'),
-  'obrazek-na-uteku': d => M.setImage(M.insertImage(d, 'p2', 'zahon', 'img'), 'img', { caption: 'Nové vyvýšené záhony se zeleninou' }),
+  'obrazek-na-uteku': d => M.setImage(M.insertImage(d, 'p2', 'zahon', 'img'), 'img', { caption: 'záhon, zelenina, jaro' }),
   'typograficky-audit': d => {
     d = M.replaceText(d, 'p1', 'Ve středu 15. 10. 2026 se v tělocvičně koná turnaj ve florbale.');
     d = M.replaceText(d, 'p2', 'Hrají se zápasy pětičlenných týmů, každý tým má aspoň jednu dívku.');
