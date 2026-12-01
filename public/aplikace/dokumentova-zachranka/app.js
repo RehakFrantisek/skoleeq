@@ -121,6 +121,7 @@ function openMission(id) {
   renderChecklist(null);
   render();
   renderLog();
+  renderMissionNav();
   status('');
   window.scrollTo({ top: 0 });
   $('m-title').focus();
@@ -144,6 +145,27 @@ function renderChecklist(result) {
       el('span', {}, el('span', { class: 'sr-only', text: state === 'ok' ? 'Splněno: ' : state === 'bad' ? 'Zbývá: ' : '' }), r.label)));
   }
 }
+
+/* ================= Přepínání misí: předchozí / další ================= */
+function renderMissionNav() {
+  const i = MISSIONS.indexOf(S.mission);
+  const prev = MISSIONS[i - 1], next = MISSIONS[i + 1];
+  const nextOpen = !!next && isUnlocked(i + 1);
+  const bp = $('mnav-prev'), bn = $('mnav-next');
+  bp.disabled = !prev;
+  bp.title = prev ? `Mise ${i}: ${prev.title}` : 'Tohle je první mise';
+  bp.setAttribute('aria-label', prev ? `Předchozí mise ${i}: ${prev.title}` : 'Předchozí mise – žádná, tohle je první');
+  bn.disabled = !nextOpen;
+  bn.title = !next ? 'Tohle je poslední mise' : nextOpen ? `Mise ${i + 2}: ${next.title}` : 'Zamčeno – nejdřív dokonči tuhle misi';
+  bn.setAttribute('aria-label', !next ? 'Další mise – žádná, tohle je poslední' : `Další mise ${i + 2}: ${next.title}${nextOpen ? '' : ' (zamčená)'}`);
+  $('mnav-note').hidden = !next || nextOpen;
+}
+function stepMission(delta) {
+  const j = MISSIONS.indexOf(S.mission) + delta;
+  if (MISSIONS[j] && isUnlocked(j)) openMission(MISSIONS[j].id);
+}
+$('mnav-prev').addEventListener('click', () => stepMission(-1));
+$('mnav-next').addEventListener('click', () => stepMission(1));
 
 /* ================= Vykreslení dokumentu ================= */
 function renderSegments(node, block) {
@@ -739,6 +761,7 @@ function complete(r) {
   if (better) store.missions[m.id] = { done: true, stars: st, points: pt, hints: S.hints, checks: S.checks };
   saveStore();
   renderHome();
+  renderMissionNav();
 
   $('done-stars').replaceChildren(el('span', { 'aria-hidden': 'true', text: '★'.repeat(st) + '☆'.repeat(3 - st) }), el('span', { class: 'sr-only', text: `${st} ze 3 hvězd` }));
   $('done-stats').textContent = `Body: ${pt}. Kontrol: ${S.checks}. Nápověd: ${S.hints}.` + (S.hints === 0 ? ' Ocenění: zvládnuto bez nápovědy!' : '');

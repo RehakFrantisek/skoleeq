@@ -388,3 +388,10 @@ dialog > :not(.confetti) { position: relative; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ===== Přepínání misí: předchozí / další ===== */
+.mnav { display: flex; justify-content: space-between; gap: .5rem; margin: 0 0 .7rem; }
+.mnav__btn { display: inline-flex; align-items: center; gap: .35rem; min-height: var(--ds-tap); padding: 0 .85rem; border: 1px solid var(--ds-line); border-radius: var(--ds-radius-sm); background: var(--ds-surface); color: var(--ds-ink-2); font: 700 .92rem/1 var(--ds-font); cursor: pointer; touch-action: manipulation; transition: border-color .15s ease, background-color .15s ease; }
+.mnav__btn:hover:not(:disabled) { border-color: var(--ds-action); background: var(--ds-action-soft); color: var(--ds-action-ink); }
+.mnav__btn:disabled { opacity: .45; cursor: not-allowed; }
+.mnav__note { margin: -.35rem 0 .7rem; font-size: .85rem; color: var(--ds-muted); text-align: right; }

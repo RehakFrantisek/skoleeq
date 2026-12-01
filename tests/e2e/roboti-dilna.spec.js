@@ -34,6 +34,22 @@ async function runToEnd(page) {
 }
 
 test.describe('Robotí dílna', () => {
+  test('přepínání misí: předchozí / další, zamčená další mise s vysvětlením', async ({ page }) => {
+    await page.goto(URL + `#${MISSIONS[0].id}`);
+    await expect(page.locator('#mnav-prev')).toBeDisabled();
+    await expect(page.locator('#mnav-next')).toBeDisabled();
+    await expect(page.locator('#mnav-note')).toBeVisible();
+    await page.goto(URL + `?vse=1#${MISSIONS[0].id}`);
+    await expect(page.locator('#mnav-note')).toBeHidden();
+    await page.locator('#mnav-next').click();
+    await expect(page).toHaveURL(new RegExp(`#${MISSIONS[1].id}$`));
+    await expect(page.locator('#m-title')).toBeFocused();
+    await expect(page.locator('#mnav-prev')).toBeEnabled();
+    await page.locator('#mnav-prev').click();
+    await expect(page).toHaveURL(new RegExp(`#${MISSIONS[0].id}$`));
+    await expect(page.locator('#mnav-prev')).toBeDisabled();
+  });
+
   test.use({ viewport: { width: 1366, height: 768 } });
 
   test('přehled: 12 misí ve 3 kapitolách, odemknutá první, odkazy @smoke', async ({ page }) => {

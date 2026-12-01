@@ -57,6 +57,11 @@
       <div class="work">
         <!-- vlevo: zadání a mapa -->
         <section class="panel col-map" aria-labelledby="m-title">
+          <nav class="mnav" aria-label="Přepínání misí">
+            <button class="mnav__btn" id="mnav-prev" type="button"><span aria-hidden="true">←</span> Předchozí</button>
+            <button class="mnav__btn" id="mnav-next" type="button">Další <span aria-hidden="true">→</span></button>
+          </nav>
+          <p class="mnav__note" id="mnav-note" hidden>Další mise se odemkne, až dokončíš tuhle.</p>
           <p class="brief__meta"><span class="badge" id="m-chapter"></span> <span id="m-num"></span></p>
           <h2 id="m-title" tabindex="-1"></h2>
           <p id="m-story" class="muted"></p>
