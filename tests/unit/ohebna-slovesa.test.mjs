@@ -2,17 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../../public/vyklad/ohebna-slovesa/logic.js';
-import { PRONOUNS, SETS } from '../../public/vyklad/ohebna-slovesa/data.js';
+import { PRONOUNS, DEFAULT_INFINITIVES } from '../../public/vyklad/ohebna-slovesa/data.js';
 
-test('sady jsou úplné: 6 zájmen, odpověď pro každé, nejvýš 6 infinitivů', () => {
+test('zájmena jsou pevná a výchozí infinitivy vyplní 6 stěn', () => {
   assert.deepEqual(PRONOUNS, ['я', 'ты', 'он', 'она', 'мы', 'они']);
-  const ids = new Set();
-  for (const s of SETS) {
-    assert.ok(/^[a-z0-9-]+$/.test(s.id) && !ids.has(s.id)); ids.add(s.id);
-    for (const p of PRONOUNS) assert.ok(s.answers[p], `${s.id}: chybí tvar pro ${p}`);
-    assert.ok(s.infinitives.length >= 1 && s.infinitives.length <= 6);
-    for (const a of Object.values(s.answers)) for (const f of a.split('/').map(x => x.trim())) assert.ok(s.forms.includes(f), `${s.id}: ${f} není v tvarech`);
-  }
+  assert.equal(DEFAULT_INFINITIVES.length, 6);
+  assert.deepEqual(L.parseInfinitives(DEFAULT_INFINITIVES.join('\n')).words, DEFAULT_INFINITIVES);
 });
 
 test('parseInfinitives: řádky, čárky, duplicity a limit 6 stěn', () => {
@@ -30,7 +25,7 @@ test('kratší seznam se na stěnách opakuje', () => {
 });
 
 test('hod dává 1–6 a neopakuje stejnou dvojici hned za sebou', () => {
-  const words = SETS[0].infinitives;
+  const words = DEFAULT_INFINITIVES;
   let prev = null;
   for (let i = 0; i < 500; i++) {
     const r = L.roll(words, prev);

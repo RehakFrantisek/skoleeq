@@ -1,4 +1,4 @@
-// E2E testy nástroje Ohebná slovesa – ruština: výběr sady, hod kostkami, řešení, vlastní infinitivy a 320 px.
+// E2E testy nástroje Ohebná slovesa – ruština: hod kostkami, věta s mezerou, změna infinitivů a 320 px.
 import { test, expect } from '@playwright/test';
 import { watchErrors, expectNoHorizontalScroll } from './helpers.js';
 
@@ -13,10 +13,8 @@ test.beforeEach(async ({ page }) => {
   await page.reload();
 });
 
-test('hod kostkami vytvoří větu s mezerou, řešení doplní tvar @smoke', async ({ page }) => {
+test('hod kostkami vytvoří větu s mezerou, nic se nekontroluje @smoke', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.getByRole('button', { name: 'Začít házet' }).click();
-  await expect(page.locator('#game')).toBeVisible();
   await page.getByRole('button', { name: 'Hodit kostkami' }).click();
 
   const person = (await page.locator('#word-person').textContent()).trim();
@@ -25,34 +23,32 @@ test('hod kostkami vytvoří větu s mezerou, řešení doplní tvar @smoke', as
   expect(['читать', 'писать', 'учиться', 'работать', 'спать', 'отдыхать']).toContain(action);
   await expect(page.locator('#sentence .gap')).toBeVisible();
   await expect(page.locator('#sentence')).toContainText(`${action}.`);
-
-  await page.getByRole('button', { name: 'Ukázat řešení' }).click();
-  await expect(page.locator('#sentence .gap')).toHaveText(/долж/);
+  await expect(page.getByRole('button', { name: /řešení/ })).toHaveCount(0);
+  await expect(page.locator('input, select')).toHaveCount(0);
 
   // mezerník hodí znovu
-  await page.locator('#game-h').click();
+  await page.locator('h1').click();
   await page.keyboard.press('Space');
   await expect(page.locator('#announce')).toContainText('Padlo:');
   expect(errors).toEqual([]);
 });
 
-test('vlastní infinitivy se uloží a objeví v tabulce', async ({ page }) => {
-  await page.getByText('мочь').click();
+test('změněné infinitivy padají na kostce a zůstanou uložené', async ({ page }) => {
   await page.locator('#words-box summary').click();
-  await page.locator('#words').fill('играть, гулять, петь, a, b, c, d');
+  await page.locator('#words').fill('играть\nгулять, петь, a, b, c, d');
   await expect(page.locator('#words-help')).toContainText('prvních 6');
+  await page.getByRole('button', { name: 'Hodit kostkami' }).click();
+  expect(['играть', 'гулять', 'петь', 'a', 'b', 'c']).toContain((await page.locator('#word-action').textContent()).trim());
+
   await page.reload();
-  await expect(page.getByRole('radio', { name: /мочь/ })).toBeChecked();
-  await page.getByRole('button', { name: 'Začít házet' }).click();
-  await expect(page.locator('#game-verb')).toHaveText('мочь');
-  await expect(page.locator('#dice-table')).toContainText('гулять');
-  await expect(page.locator('#dice-table tr')).toHaveCount(6);
+  await expect(page.locator('#words-count')).toContainText('гулять');
+  await page.locator('#words-box summary').click();
+  await page.getByRole('button', { name: 'Vrátit výchozí infinitivy' }).click();
+  await expect(page.locator('#words')).toHaveValue(/^читать\nписать/);
 });
 
 test('na šířce 320 px bez vodorovného scrollu', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await expectNoHorizontalScroll(page);
-  await page.getByRole('button', { name: 'Začít házet' }).click();
   await page.getByRole('button', { name: 'Hodit kostkami' }).click();
   await expectNoHorizontalScroll(page);
 });
