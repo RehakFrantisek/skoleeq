@@ -62,8 +62,10 @@ test('stránka Výklad: jen výklady a nástroje, Hřiště jen hry @smoke', asy
   await expect(card(page, 'psaci-azbuka').getByRole('link', { name: 'Otevřít nástroj Psací azbuka' })).toHaveAttribute('href', '/vyklad/psaci-azbuka/');
   await expect(card(page, 'pudy')).toContainText('Výklad');
   await expect(page.locator('.app-card[data-kind="hra"]')).toHaveCount(0);
-  await expect(page.locator('.app-card')).toHaveCount(VYKLADY.length + 1);
-  await expect(page.locator('#count')).toHaveText(`${VYKLADY.length} výklady a 1 nástroj v katalogu`);
+  const NASTROJE = registry().apps.filter(a => a.kind === 'nastroj' && a.status === 'published').length;
+  const nastrojWord = NASTROJE === 1 ? 'nástroj' : NASTROJE < 5 ? 'nástroje' : 'nástrojů';
+  await expect(page.locator('.app-card')).toHaveCount(VYKLADY.length + NASTROJE);
+  await expect(page.locator('#count')).toHaveText(`${VYKLADY.length} výklady a ${NASTROJE} ${nastrojWord} v katalogu`);
   await expect(page.getByLabel('Obtížnost')).toHaveCount(0);
 
   await page.goto('/vyklad/?tema=Voda');

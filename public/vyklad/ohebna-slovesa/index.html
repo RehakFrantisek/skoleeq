@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ohebná slovesa – ruština | Hra s kostkami</title>
+  <meta name="description" content="Hoď dvěma kostkami: první určí osobu, druhá činnost. Žáci doplní do věty správný tvar ruského slovesa – nahlas nebo do sešitu.">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#hra">Přeskočit na aplikaci</a>
+
+  <header class="bar">
+    <a class="back" href="/vyklad/" aria-label="Zpět na výklady">← <span>Výklady</span></a>
+    <strong class="bar__title">Ohebná slovesa – ruština</strong>
+  </header>
+
+  <main id="hra" tabindex="-1">
+    <!-- 1) Výběr sady -->
+    <section class="screen" id="setup" aria-labelledby="setup-h">
+      <p class="eyebrow">Hra s kostkami · práce ve dvojicích</p>
+      <h1 id="setup-h" tabindex="-1">Ohebná slovesa – ruština</h1>
+      <p class="lead">Hoď dvěma kostkami: <strong>první určí osobu</strong>, <strong>druhá činnost</strong>. Do mezery ve větě doplň správný tvar slovesa – nahlas nebo do sešitu.</p>
+
+      <fieldset class="sets">
+        <legend>Které sloveso budeme doplňovat?</legend>
+        <div class="sets__grid" id="set-list"></div>
+      </fieldset>
+
+      <details class="words" id="words-box">
+        <summary>Infinitivy na druhé kostce <span class="muted" id="words-count"></span></summary>
+        <label class="field-label" for="words">Jeden infinitiv na řádek (nebo oddělené čárkou). Kostka má 6 stěn.</label>
+        <textarea id="words" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="words-help"></textarea>
+        <p class="muted small" id="words-help" aria-live="polite"></p>
+        <button class="btn btn--ghost btn--small" id="btn-reset-words" type="button">Vrátit původní infinitivy</button>
+      </details>
+
+      <div class="row">
+        <button class="btn btn--big" id="btn-start" type="button">Začít házet</button>
+      </div>
+    </section>
+
+    <!-- 2) Hra -->
+    <section class="screen screen--game" id="game" aria-labelledby="game-h" hidden>
+      <div class="game-head">
+        <h2 id="game-h" tabindex="-1">Doplň tvar slovesa <span class="verb" id="game-verb" lang="ru"></span></h2>
+        <button class="btn btn--ghost btn--small" id="btn-change" type="button">Změnit sadu</button>
+      </div>
+
+      <div class="stage">
+        <div class="die-col">
+          <span class="die-label" id="lbl-person">Osoba</span>
+          <div class="die-scene" aria-hidden="true"><div class="die-tilt" id="tilt-person"><div class="die die--person" id="die-person"></div></div></div>
+          <p class="die-word" id="word-person" lang="ru">—</p>
+        </div>
+        <div class="die-col">
+          <span class="die-label" id="lbl-action">Činnost</span>
+          <div class="die-scene" aria-hidden="true"><div class="die-tilt" id="tilt-action"><div class="die die--action" id="die-action"></div></div></div>
+          <p class="die-word" id="word-action" lang="ru">—</p>
+        </div>
+      </div>
+
+      <p class="sentence" id="sentence" lang="ru"><span class="sentence__hint" lang="cs">Hoď kostkami a vznikne věta.</span></p>
+
+      <div class="actions">
+        <button class="btn btn--big btn--roll" id="btn-roll" type="button" aria-keyshortcuts="Space">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/></svg>
+          Hodit kostkami
+        </button>
+        <button class="btn btn--ghost btn--big" id="btn-solution" type="button" aria-pressed="false">Ukázat řešení</button>
+      </div>
+      <p class="muted small center">Tip: kostkami hodíš i <kbd>mezerníkem</kbd>.</p>
+
+      <div class="forms">
+        <h3 class="forms__title">Tvary slovesa</h3>
+        <ul class="forms__list" id="forms" lang="ru"></ul>
+      </div>
+
+      <details class="table-box">
+        <summary>Co padne na kostkách (tabulka do sešitu)</summary>
+        <table class="dice-table">
+          <thead><tr><th scope="col">Hod</th><th scope="col">První kostka</th><th scope="col">Druhá kostka</th></tr></thead>
+          <tbody id="dice-table" lang="ru"></tbody>
+        </table>
+      </details>
+
+      <p class="rules"><strong>Pravidla pro dvojice:</strong> za každou gramaticky správnou větu získá žák jeden bod. Vyhrává ten, kdo první získá deset bodů. Klidně vzniknou i legrační věty.</p>
+    </section>
+
+    <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

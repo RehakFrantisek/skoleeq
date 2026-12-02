@@ -30,7 +30,8 @@ const ICON_SVG = {
   document: `<path d="M6 3h8l4 4v14H6z" ${P}/><path d="M14 3v4h4M9 11h6M9 14.5h6M9 18h4" ${P}/>`,
   droplet: `<path d="M12 2.8C9 7 6 10.4 6 14.2a6 6 0 0 0 12 0C18 10.4 15 7 12 2.8z" ${P}/><path d="M9.2 14.6a2.9 2.9 0 0 0 2.6 2.6" ${P}/>`,
   sprout: `<path d="M12 21v-9M12 12c0-3.6-2.6-6-7-6 0 4.2 2.8 6 7 6zM12 15c0-3.4 2.2-5.8 6.5-5.8 0 4-2.6 5.8-6.5 5.8z" ${P}/><path d="M6 21h12" ${P}/>`,
-  pen: `<path d="M15.5 4.5l4 4L9 19l-5 1 1-5z" ${P}/><path d="M13.5 6.5l4 4" ${P}/>`
+  pen: `<path d="M15.5 4.5l4 4L9 19l-5 1 1-5z" ${P}/><path d="M13.5 6.5l4 4" ${P}/>`,
+  dice: `<rect x="3.5" y="3.5" width="17" height="17" rx="4" ${P}/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" ${P}/>`
 };
 function icon(name, cls = 'icon') {
   const span = el('span', cls);
