@@ -529,6 +529,24 @@
       "requiresKeyboard": false,
       "status": "published",
       "skills": ["Tvary sloves podle osoby a rodu", "Tvoření jednoduchých vět"]
+    },
+    {
+      "id": "slepa-mapa",
+      "kind": "nastroj",
+      "title": "Slepá mapa ČR",
+      "subtitle": "Najdi město, řeku nebo pohoří",
+      "description": "Na tabuli se zobrazí název města, řeky nebo pohoří. Žáci ukážou na mapě, učitel klikne a hned se odhalí správná poloha i vzdálenost. Kategorie a podrobnost mapy se nastavují zaškrtnutím.",
+      "url": "/vyklad/slepa-mapa/",
+      "subject": "Zeměpis",
+      "grades": [6, 7, 8, 9],
+      "topics": ["Česká republika", "Orientace na mapě"],
+      "difficulty": "stredni",
+      "durationMinutes": 15,
+      "icon": "globe",
+      "color": "green",
+      "requiresKeyboard": false,
+      "status": "published",
+      "skills": ["Poloha měst, řek a pohoří ČR", "Odhad vzdálenosti na mapě"]
     }
   ]
 }

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slepá mapa ČR | Školeeq</title>
+  <meta name="description" content="Slepá mapa České republiky na tabuli: zobraz město, řeku nebo pohoří, klikni na mapu a odhal správnou polohu i vzdálenost. Kategorie a podrobnost mapy si nastavíš zaškrtnutím.">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#hra">Přeskočit na aplikaci</a>
+
+  <header class="bar">
+    <a class="back" href="/vyklad/" aria-label="Zpět na výklady">← <span>Výklady</span></a>
+    <strong class="bar__title">Slepá mapa ČR</strong>
+    <span class="bar__space"></span>
+    <span class="chip" id="progress" hidden>Objekt <b id="progress-n">1</b> z <b id="progress-all">10</b></span>
+    <button class="btn btn--ghost btn--small" id="btn-nastaveni-bar" type="button" hidden>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      Nastavení
+    </button>
+  </header>
+
+  <main id="hra" tabindex="-1">
+    <!-- 1) Nastavení před začátkem -->
+    <section class="screen" id="s-nastaveni" aria-labelledby="nast-h">
+      <h1 id="nast-h" tabindex="-1">Slepá mapa ČR</h1>
+      <p class="lead">Na tabuli se objeví název místa. Ukaž ho na mapě, odhal správnou polohu a vzdálenost a tlačítkem <strong>Další</strong> pokračuj.</p>
+
+      <form id="form-nastaveni" novalidate>
+        <fieldset class="panel">
+          <legend><span class="step">1</span> Co se bude hádat</legend>
+          <div class="preset-row" role="group" aria-label="Rychlý výběr kategorií">
+            <button class="btn btn--ghost btn--small" type="button" data-kat-predvolba="krajska">Jen krajská města</button>
+            <button class="btn btn--ghost btn--small" type="button" data-kat-predvolba="mesta">Všechna města</button>
+            <button class="btn btn--ghost btn--small" type="button" data-kat-predvolba="priroda">Příroda</button>
+            <button class="btn btn--ghost btn--small" type="button" data-kat-predvolba="vse">Vše</button>
+          </div>
+          <div class="groups" id="kategorie"></div>
+          <p class="muted small" id="kat-pocet" aria-live="polite"></p>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend><span class="step">2</span> Jak podrobná má být mapa</legend>
+          <div class="preset-row" role="group" aria-label="Předvolby podkladu" id="predvolby-podkladu"></div>
+          <div class="checks" id="vrstvy"></div>
+          <p class="muted small">Vrstva hádané kategorie se do odhalení sama skryje, aby neprozradila odpověď.</p>
+        </fieldset>
+
+        <fieldset class="panel panel--inline">
+          <legend><span class="step">3</span> Kolo</legend>
+          <label class="field"><span>Počet objektů</span>
+            <select id="pocet"></select>
+          </label>
+          <label class="field"><span>Pořadí</span>
+            <select id="poradi"><option value="nahodne">Náhodně</option><option value="abeceda">Podle abecedy</option></select>
+          </label>
+        </fieldset>
+
+        <div class="start-row">
+          <button class="btn btn--big btn--primary" id="btn-start" type="submit">Začít <span aria-hidden="true">→</span></button>
+          <button class="btn btn--ghost" id="btn-odkaz" type="button">Zkopírovat odkaz s tímto nastavením</button>
+        </div>
+        <p class="muted small" id="odkaz-stav" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- 2) Hra -->
+    <section class="play" id="s-hra" hidden aria-label="Slepá mapa">
+      <div class="task" id="task">
+        <p class="task__kat" id="task-kat"></p>
+        <h2 class="task__nazev" id="task-nazev" tabindex="-1"></h2>
+        <p class="task__vyhodnoceni" id="task-vysledek" hidden></p>
+      </div>
+
+      <div class="podklad-bar" role="group" aria-label="Podrobnost mapy" id="podklad-bar">
+        <span class="podklad-bar__label">Mapa:</span>
+        <div class="seg" id="podklad-seg"></div>
+        <details class="vrstvy-menu" id="vrstvy-menu">
+          <summary>Vrstvy</summary>
+          <div class="vrstvy-menu__body checks" id="vrstvy-hra"></div>
+        </details>
+        <span class="skryto" id="skryto" hidden></span>
+      </div>
+
+      <div class="stage">
+        <div class="mapbox" id="mapbox">
+          <svg id="mapa" class="mapa" role="application" tabindex="0" aria-label="Slepá mapa České republiky. Kliknutím nebo dotykem označ místo. Klávesnicí: W A S D posouvá křížek, Enter potvrdí."></svg>
+          <div class="zoom" role="group" aria-label="Přiblížení mapy">
+            <button class="zoom__btn" id="z-in" type="button" aria-label="Přiblížit">+</button>
+            <button class="zoom__btn" id="z-out" type="button" aria-label="Oddálit">−</button>
+            <button class="zoom__btn zoom__btn--txt" id="z-reset" type="button" aria-label="Celá republika">ČR</button>
+          </div>
+          <div class="legenda" id="legenda" hidden>
+            <span><i class="lg lg--klik"></i> tvůj klik</span>
+            <span><i class="lg lg--spravne"></i> správná poloha</span>
+          </div>
+        </div>
+
+        <aside class="side" aria-label="Výsledek a ovládání">
+          <div class="vysledek" id="vysledek" hidden>
+            <p class="vysledek__badge" id="v-badge"></p>
+            <p class="vysledek__km" id="v-km"></p>
+            <p class="vysledek__popis" id="v-popis"></p>
+          </div>
+          <p class="side__napoveda" id="side-napoveda">Klikni do mapy, nebo stiskni <kbd>Další</kbd> a ukaž správnou polohu.</p>
+          <div class="nav">
+            <button class="btn btn--big btn--next" id="btn-dalsi" type="button" aria-keyshortcuts="ArrowRight Space PageDown">
+              <span id="dalsi-txt">Ukázat polohu</span> <span aria-hidden="true">→</span>
+            </button>
+            <button class="btn btn--ghost" id="btn-zpet" type="button" aria-keyshortcuts="ArrowLeft PageUp">← Zpět</button>
+          </div>
+          <p class="muted small side__klavesy">Další: <kbd>→</kbd> <kbd>mezerník</kbd> <kbd>PageDown</kbd> · Zpět: <kbd>←</kbd></p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3) Závěr -->
+    <section class="screen" id="s-konec" hidden aria-labelledby="konec-h">
+      <h2 id="konec-h" tabindex="-1">Kolo hotovo</h2>
+      <div class="stats" id="konec-stats"></div>
+      <div id="konec-nejhorsi"></div>
+      <div class="start-row">
+        <button class="btn btn--primary btn--big" id="btn-znovu-spatne" type="button">Projít znovu nejhorší</button>
+        <button class="btn btn--ghost" id="btn-nove-kolo" type="button">Nové kolo se stejným nastavením</button>
+        <button class="btn btn--ghost" id="btn-zmenit" type="button">Změnit nastavení</button>
+      </div>
+    </section>
+
+    <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
+  </main>
+
+  <footer class="foot">Mapová data: © přispěvatelé <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> (ODbL), zjednodušeno. Vzdálenosti jsou orientační.</footer>
+</body>
+</html>
