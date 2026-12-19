@@ -134,8 +134,89 @@ test('nastavení se pamatuje a odkaz s nastavením jde zkopírovat', async ({ pa
   await page.getByRole('button', { name: 'Příroda' }).click();
   await page.reload();
   await expect(kat(page, 'reky')).toBeChecked();
-  await page.getByRole('button', { name: /Zkopírovat odkaz/ }).click();
-  await expect(page.locator('#odkaz-stav')).not.toBeEmpty();
+  await page.getByRole('button', { name: 'Odkaz na toto nastavení' }).click();
+  await expect(page.locator('#dlg-odkaz')).toBeVisible();
+  await expect(page.locator('#odkaz-url')).toHaveValue(/kat=reky/);
+  await expect(page.locator('#odkaz-url')).not.toHaveValue(/hra=1/);
+  await page.getByRole('button', { name: 'Zkopírovat odkaz' }).click();
+  await expect(page.locator('#odkaz-kopie')).not.toBeEmpty();
+});
+
+test('výběr položek: jen vybraná okresní města, výběr se propíše do počtu i kola', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(URL + '?kat=mesta-okresni&podklad=kraje&n=0&poradi=abeceda');
+  await page.locator('[data-kat-vyber="mesta-okresni"]').click();
+  const dlg = page.locator('#dlg-vyber');
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole('button', { name: 'Zrušit vše' }).click();
+  await expect(page.locator('#vyber-pocet')).toContainText('Nic nevybráno');
+  await page.locator('#vyber-hledat').fill('trebic');                 // hledá se i bez diakritiky
+  await dlg.getByLabel('Třebíč').check();
+  await page.locator('#vyber-hledat').fill('');
+  await dlg.getByLabel('Blansko').check();
+  await expect(page.locator('#vyber-pocet')).toContainText('Vybráno 2 z');
+  await dlg.getByRole('button', { name: 'Hotovo' }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.locator('[data-kat-pocet="mesta-okresni"]')).toHaveText(/^\(2 z \d+\)$/);
+  await expect(page.locator('#kat-pocet')).toContainText('Vybráno 2 objektů');
+  await page.getByRole('button', { name: /Začít/ }).click();
+  await expect(page.locator('#task-nazev')).toHaveText('Blansko');
+  await expect(page.locator('#progress')).toContainText('1 z 2');
+  expect(errors).toEqual([]);
+});
+
+test('herní odkaz pro žáky: hraje se bez možnosti měnit nastavení a nic se neukládá', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(URL + '?kat=mesta-okresni&podklad=reky&n=0&poradi=abeceda');
+  await page.locator('[data-kat-vyber="mesta-okresni"]').click();
+  await page.getByRole('button', { name: 'Zrušit vše' }).click();
+  await page.locator('#dlg-vyber').getByLabel('Blansko').check();
+  await page.locator('#dlg-vyber').getByLabel('Beroun').check();
+  await page.getByRole('button', { name: 'Hotovo' }).click();
+  await page.getByRole('button', { name: 'Odkaz na hru pro žáky' }).click();
+  await expect(page.locator('#odkaz-zadani')).toContainText('vybraných 2 z');
+  const url = await page.locator('#odkaz-url').inputValue();
+  expect(url).toContain('hra=1');
+  await page.getByRole('button', { name: 'Zavřít' }).click();
+  await expect(page.locator('#dlg-odkaz')).toBeHidden();
+  const ulozene = await page.evaluate(() => localStorage.getItem('vyukovy-portal:slepa-mapa:v1'));
+
+  await page.goto(url);
+  await expect(page.locator('#uvod-h')).toBeVisible();
+  await expect(page.locator('#uvod-zadani')).toContainText('S řekami');
+  await expect(page.locator('#s-nastaveni')).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Všechny hry' })).toHaveAttribute('href', '/hriste/');
+  await page.getByRole('button', { name: /Hrát/ }).click();
+  await expect(page.locator('#task-nazev')).toHaveText('Beroun');
+  await expect(page.locator('#progress')).toContainText('1 z 2');
+  await expect(page.locator('#btn-nastaveni-bar')).toBeHidden();
+  await expect(page.locator('#podklad-seg')).toBeHidden();
+  await expect(page.locator('#vrstvy-menu')).toBeHidden();
+  await expect(page.locator('#mapa .l-reky')).toBeVisible();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('heading', { name: 'Kolo hotovo' })).toBeVisible();
+  await expect(page.locator('#btn-zmenit')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Hrát znovu' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('vyukovy-portal:slepa-mapa:v1'))).toBe(ulozene);
+  expect(errors).toEqual([]);
+});
+
+test('Nastavení během kola otevře herní okno místo systémového dialogu', async ({ page }) => {
+  let systemovy = false;
+  page.on('dialog', d => { systemovy = true; d.dismiss(); });
+  await zacni(page);
+  await page.locator('#btn-nastaveni-bar').click();
+  const okno = page.locator('#dlg-potvrd');
+  await expect(okno).toBeVisible();
+  await page.keyboard.press('ArrowRight');                       // šipky v okně nehýbou hrou
+  await okno.getByRole('button', { name: 'Hrát dál' }).click();
+  await expect(okno).toBeHidden();
+  await expect(page.locator('#vysledek')).toBeHidden();
+  await expect(page.locator('#task-nazev')).toHaveText('Brno');
+  await page.locator('#btn-nastaveni-bar').click();
+  await okno.getByRole('button', { name: 'Ukončit kolo a nastavit' }).click();
+  await expect(page.locator('#s-nastaveni')).toBeVisible();
+  expect(systemovy).toBe(false);
 });
 
 test('na mobilu 320 px bez vodorovného posuvníku @mobile', async ({ page }) => {
@@ -145,5 +226,12 @@ test('na mobilu 320 px bez vodorovného posuvníku @mobile', async ({ page }) =>
   await expectNoHorizontalScroll(page);
   await page.getByRole('button', { name: /Začít/ }).click();
   await expect(page.locator('#task-nazev')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.goto(URL + '?kat=mesta-krajska&podklad=kraje&n=5&poradi=abeceda&hra=1');
+  await expect(page.locator('#uvod-h')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.goto(URL);
+  await page.locator('[data-kat-vyber="mesta-krajska"]').click();
+  await expect(page.locator('#dlg-vyber')).toBeVisible();
   await expectNoHorizontalScroll(page);
 });

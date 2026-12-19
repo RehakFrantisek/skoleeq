@@ -4,7 +4,7 @@ import { MAPA } from './data.js';
 import {
   KATEGORIE, VRSTVY, PREDVOLBY_PODKLADU, PREDVOLBY_KATEGORII, POCTY, VYCHOZI,
   normalizujNastaveni, nastaveniZAdresy, nastaveniDoAdresy, predvolbaPodkladu, sameSet,
-  sestavKolo, vyhodnot, hodnoceni, formatKm, viditelneVrstvy, shrnuti, objektyKategorii
+  sestavKolo, vyhodnot, hodnoceni, formatKm, viditelneVrstvy, shrnuti, objektyKategorii, jeHerniOdkaz
 } from './logic.js';
 
 const KLIC = 'vyukovy-portal:slepa-mapa:v1';
@@ -16,12 +16,16 @@ const svg = $('mapa');
 function nactiUlozene() {
   try { const r = localStorage.getItem(KLIC); return r ? JSON.parse(r) : null; } catch { return null; }
 }
+// Herní odkaz pro žáky (?hra=1): nastavení je pevně dané adresou, nedá se měnit a nic se neukládá.
+const HRA = jeHerniOdkaz(location.search);
+
 function uloz() {
+  if (HRA) return;
   try { localStorage.setItem(KLIC, JSON.stringify(stav.nastaveni)); } catch { /* soukromý režim: nevadí */ }
 }
 
 const stav = {
-  nastaveni: normalizujNastaveni(nastaveniZAdresy(location.search) ?? nactiUlozene() ?? VYCHOZI),
+  nastaveni: normalizujNastaveni(nastaveniZAdresy(location.search, MAPA) ?? (HRA ? null : nactiUlozene()) ?? VYCHOZI),
   kolo: [], idx: 0, vysledky: [], faze: 'nastaveni',
   k: 1, cx: 0, cy: 0, kFit: 1, bbox: null, kurzor: null
 };
@@ -181,11 +185,12 @@ function spust(kolo) {
 
 function ukazFazi(f) {
   stav.faze = f;
+  $('s-uvod').hidden = f !== 'uvod';
   $('s-nastaveni').hidden = f !== 'nastaveni';
   $('s-hra').hidden = f !== 'hra';
   $('s-konec').hidden = f !== 'konec';
   $('progress').hidden = f !== 'hra';
-  $('btn-nastaveni-bar').hidden = f === 'nastaveni';
+  $('btn-nastaveni-bar').hidden = HRA || f === 'nastaveni';
   if (f === 'hra') { nakresliPodkladBar(); }
 }
 
@@ -364,15 +369,20 @@ $('btn-znovu-spatne').addEventListener('click', () => {
   if (s.kProjiti.length) spust(s.kProjiti);
 });
 $('btn-nove-kolo').addEventListener('click', () => spust(sestavKolo(MAPA, stav.nastaveni)));
-$('btn-zmenit').addEventListener('click', () => { ukazFazi('nastaveni'); $('nast-h').focus(); });
+function kNastaveni() { ukazFazi('nastaveni'); $('nast-h').focus(); }
+$('btn-zmenit').addEventListener('click', kNastaveni);
 $('btn-nastaveni-bar').addEventListener('click', () => {
-  if (stav.faze === 'hra' && !confirm('Vrátit se k nastavení? Rozehrané kolo se ukončí.')) return;
-  ukazFazi('nastaveni'); $('nast-h').focus();
+  if (stav.faze !== 'hra') { kNastaveni(); return; }
+  otevriOkno($('dlg-potvrd'));
 });
+$('dlg-potvrd').addEventListener('close', () => { if ($('dlg-potvrd').returnValue === 'nastaveni') kNastaveni(); });
+
+/** Otevře herní okno (<dialog>); returnValue se nuluje, aby Esc znamenal „nic nedělat“. */
+function otevriOkno(d) { d.returnValue = ''; d.showModal(); }
 
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (stav.faze !== 'hra') return;
+  if (stav.faze !== 'hra' || document.querySelector('dialog[open]')) return;
   const t = e.target instanceof Element ? e.target : document.body;
   const naOvladaci = !!t.closest('button, summary, select, input, textarea, a');
   const vstup = !!t.closest('select, input, textarea');
@@ -405,11 +415,16 @@ function nakresliNastaveni() {
     const d = document.createElement('div'); d.className = 'group';
     const h = document.createElement('h3'); h.textContent = nazev; d.appendChild(h);
     for (const k of kats) {
+      const row = document.createElement('div'); row.className = 'kat-row';
       const l = document.createElement('label'); l.className = 'check';
       const i = document.createElement('input'); i.type = 'checkbox'; i.value = k.id; i.name = 'kategorie';
       const s = document.createElement('span'); s.textContent = k.nazev + ' ';
-      const m = document.createElement('small'); m.textContent = `(${objektyKategorii(MAPA, [k.id]).length})`;
-      s.appendChild(m); l.append(i, s); d.appendChild(l);
+      const m = document.createElement('small'); m.dataset.katPocet = k.id;
+      s.appendChild(m); l.append(i, s);
+      const vb = document.createElement('button'); vb.type = 'button'; vb.className = 'btn btn--ghost btn--small vyber-btn';
+      vb.dataset.katVyber = k.id; vb.setAttribute('aria-label', `Vybrat položky: ${k.nazev}`);
+      vb.addEventListener('click', () => otevriVyber(k.id));
+      row.append(l, vb); d.appendChild(row);
       i.addEventListener('change', () => {
         const akt = new Set(stav.nastaveni.kategorie); i.checked ? akt.add(k.id) : akt.delete(k.id);
         stav.nastaveni.kategorie = [...akt]; zmenaNastaveni();
@@ -445,12 +460,20 @@ function zmenaNastaveni() { stav.nastaveni = normalizujNastaveni({ ...stav.nasta
 function aktualizujNastaveniUI() {
   const n = stav.nastaveni;
   for (const i of document.querySelectorAll('input[name="kategorie"]')) i.checked = n.kategorie.includes(i.value);
+  for (const k of KATEGORIE) {
+    const vse = objektyKategorii(MAPA, [k.id]).length, vyb = n.vyber[k.id]?.length;
+    document.querySelector(`[data-kat-pocet="${k.id}"]`).textContent = vyb ? `(${vyb} z ${vse})` : `(${vse})`;
+    const b = document.querySelector(`[data-kat-vyber="${k.id}"]`);
+    b.hidden = !n.kategorie.includes(k.id);
+    b.textContent = vyb ? 'Upravit výběr' : 'Vybrat';
+    b.classList.toggle('is-vyber', !!vyb);
+  }
   for (const i of document.querySelectorAll('input[name="vrstva"]')) i.checked = n.vrstvy.includes(i.value);
   const pred = predvolbaPodkladu(n.vrstvy);
   for (const b of $('predvolby-podkladu').children) b.setAttribute('aria-pressed', String(b.dataset.pred === pred));
   for (const b of document.querySelectorAll('[data-kat-predvolba]')) b.setAttribute('aria-pressed', String(sameSet(PREDVOLBY_KATEGORII[b.dataset.katPredvolba].kategorie, n.kategorie)));
   $('pocet').value = String(n.pocet); $('poradi').value = n.poradi;
-  const celkem = objektyKategorii(MAPA, n.kategorie).length;
+  const celkem = objektyKategorii(MAPA, n.kategorie, n.vyber).length;
   $('kat-pocet').textContent = `Vybráno ${celkem} objektů${n.pocet && n.pocet < celkem ? `, v kole jich bude ${n.pocet}` : ''}.`;
 }
 $('form-nastaveni').addEventListener('submit', e => {
@@ -459,15 +482,141 @@ $('form-nastaveni').addEventListener('submit', e => {
   if (!kolo.length) { $('kat-pocet').textContent = 'Vyber aspoň jednu kategorii.'; return; }
   spust(kolo);
 });
-$('btn-odkaz').addEventListener('click', async () => {
-  const url = `${location.origin}${location.pathname}?${nastaveniDoAdresy(stav.nastaveni)}`;
-  let msg;
-  try { await navigator.clipboard.writeText(url); msg = 'Odkaz je zkopírovaný. Ulož si ho do záložek.'; } catch { msg = `Zkopíruj ručně: ${url}`; }
-  $('odkaz-stav').textContent = msg;
+
+// ---------- výběr položek v kategorii ----------
+const bezDiakritiky = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const cs = (a, b) => a.localeCompare(b, 'cs');
+const vyberStav = { kat: null, vse: [], mn: new Set() };
+
+function otevriVyber(kat) {
+  const vse = objektyKategorii(MAPA, [kat]).map(o => ({ ...o, rid: o.id.slice(kat.length + 1) }));
+  vyberStav.kat = kat; vyberStav.vse = vse;
+  vyberStav.mn = new Set(stav.nastaveni.vyber[kat] ?? vse.map(o => o.rid));
+  $('vyber-h').textContent = KATEGORIE.find(k => k.id === kat).nazev;
+  const box = $('vyber-seznam'); box.replaceChildren();
+  const skupiny = new Map();
+  for (const o of vse) { const g = o.skupina ?? ''; if (!skupiny.has(g)) skupiny.set(g, []); skupiny.get(g).push(o); }
+  for (const g of [...skupiny.keys()].sort(cs)) {
+    const sek = document.createElement('div'); sek.className = 'vyber-skupina';
+    if (g) {
+      const hl = document.createElement('div'); hl.className = 'vyber-skupina__hlava';
+      const h = document.createElement('h3'); h.textContent = g;
+      const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'odkaz-btn'; tb.dataset.skupina = g;
+      tb.addEventListener('click', () => {
+        const ids = skupiny.get(g).map(o => o.rid), vsechny = ids.every(id => vyberStav.mn.has(id));
+        for (const id of ids) vsechny ? vyberStav.mn.delete(id) : vyberStav.mn.add(id);
+        obnovVyber();
+      });
+      hl.append(h, tb); sek.appendChild(hl);
+    }
+    const ch = document.createElement('div'); ch.className = 'checks vyber-polozky';
+    for (const o of skupiny.get(g).sort((a, b) => cs(a.nazev, b.nazev))) {
+      const l = document.createElement('label'); l.className = 'check'; l.dataset.hledat = bezDiakritiky(o.nazev);
+      const i = document.createElement('input'); i.type = 'checkbox'; i.value = o.rid;
+      i.addEventListener('change', () => { i.checked ? vyberStav.mn.add(o.rid) : vyberStav.mn.delete(o.rid); obnovVyber(); });
+      const s = document.createElement('span'); s.textContent = o.nazev;
+      l.append(i, s); ch.appendChild(l);
+    }
+    sek.appendChild(ch); box.appendChild(sek);
+  }
+  $('vyber-hledat').value = ''; filtrujVyber();
+  obnovVyber();
+  otevriOkno($('dlg-vyber'));
+}
+function obnovVyber() {
+  const { vse, mn } = vyberStav;
+  for (const i of $('vyber-seznam').querySelectorAll('input')) i.checked = mn.has(i.value);
+  for (const b of $('vyber-seznam').querySelectorAll('[data-skupina]')) {
+    const ids = vse.filter(o => o.skupina === b.dataset.skupina).map(o => o.rid);
+    const vsechny = ids.every(id => mn.has(id));
+    b.textContent = vsechny ? 'Zrušit celý kraj' : 'Vybrat celý kraj';
+  }
+  $('vyber-pocet').textContent = mn.size === 0
+    ? 'Nic nevybráno – po potvrzení se kategorie vypne.'
+    : `Vybráno ${mn.size} z ${vse.length}.`;
+}
+function filtrujVyber() {
+  const q = bezDiakritiky($('vyber-hledat').value.trim());
+  for (const sek of $('vyber-seznam').children) {
+    let n = 0;
+    for (const l of sek.querySelectorAll('label')) { const ok = !q || l.dataset.hledat.includes(q); l.hidden = !ok; n += ok; }
+    sek.hidden = n === 0;
+  }
+}
+$('vyber-hledat').addEventListener('input', filtrujVyber);
+$('vyber-hledat').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+$('vyber-vse').addEventListener('click', () => { for (const o of vyberStav.vse) vyberStav.mn.add(o.rid); obnovVyber(); });
+$('vyber-nic').addEventListener('click', () => { vyberStav.mn.clear(); obnovVyber(); });
+$('dlg-vyber').addEventListener('close', () => {
+  if ($('dlg-vyber').returnValue !== 'ok') return;
+  const { kat, vse, mn } = vyberStav, n = stav.nastaveni;
+  const vyber = { ...n.vyber };
+  delete vyber[kat];
+  let kategorie = n.kategorie;
+  if (mn.size === 0) kategorie = kategorie.filter(k => k !== kat);
+  else if (mn.size < vse.length) vyber[kat] = vse.map(o => o.rid).filter(id => mn.has(id));
+  stav.nastaveni = { ...n, kategorie, vyber };
+  zmenaNastaveni();
+  document.querySelector(`[data-kat-vyber="${kat}"]:not([hidden])`)?.focus();
+});
+
+// ---------- shrnutí nastavení a odkazy ----------
+function popisZadani(n) {
+  const radky = [];
+  const kat = n.kategorie.map(id => {
+    const k = KATEGORIE.find(x => x.id === id), vse = objektyKategorii(MAPA, [id]).length, vyb = n.vyber[id]?.length;
+    return vyb ? `${k.nazev} (vybraných ${vyb} z ${vse})` : `${k.nazev} (${vse})`;
+  });
+  radky.push(['Hádá se', kat.join(', ')]);
+  const pred = predvolbaPodkladu(n.vrstvy);
+  radky.push(['Mapa', pred ? PREDVOLBY_PODKLADU[pred].nazev : VRSTVY.filter(v => n.vrstvy.includes(v.id)).map(v => v.nazev).join(', ')]);
+  const celkem = objektyKategorii(MAPA, n.kategorie, n.vyber).length;
+  const pocet = n.pocet && n.pocet < celkem ? n.pocet : celkem;
+  radky.push(['Otázek', `${pocet}${n.poradi === 'abeceda' ? ', podle abecedy' : ', v náhodném pořadí'}`]);
+  return radky;
+}
+function vypisZadani(ul, n) {
+  ul.replaceChildren();
+  for (const [k, v] of popisZadani(n)) {
+    const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = `${k}: `;
+    li.append(b, srovnej(v)); ul.appendChild(li);
+  }
+}
+function otevriOdkaz(hra) {
+  if (!sestavKolo(MAPA, stav.nastaveni).length) { $('odkaz-stav').textContent = 'Vyber aspoň jednu kategorii.'; return; }
+  const url = `${location.origin}${location.pathname}?${nastaveniDoAdresy(stav.nastaveni, MAPA, { hra })}`;
+  $('odkaz-h').textContent = hra ? 'Odkaz na hru pro žáky' : 'Odkaz na toto nastavení';
+  $('odkaz-popis').textContent = hra
+    ? 'Kdo odkaz otevře, hned hraje s tímto nastavením. Mapu ani otázky si změnit nemůže. Hodí se na procvičování doma – pošli ho třeba přes Bakaláře nebo Teams.'
+    : 'Odkaz otevře tuto stránku s předvyplněným nastavením. Ulož si ho do záložek, ať příště nemusíš nic zaškrtávat.';
+  const ul = $('odkaz-zadani'); ul.hidden = !hra; if (hra) vypisZadani(ul, stav.nastaveni);
+  $('odkaz-url').value = url;
+  $('odkaz-otevrit').href = url;
+  $('odkaz-kopie').textContent = '';
+  otevriOkno($('dlg-odkaz'));
+  $('odkaz-url').select();
+}
+$('btn-odkaz-hra').addEventListener('click', () => otevriOdkaz(true));
+$('btn-odkaz').addEventListener('click', () => otevriOdkaz(false));
+$('odkaz-url').addEventListener('focus', e => e.target.select());
+$('odkaz-kopirovat').addEventListener('click', async () => {
+  const url = $('odkaz-url').value;
+  try { await navigator.clipboard.writeText(url); $('odkaz-kopie').textContent = 'Zkopírováno. Teď ho stačí vložit do zprávy.'; }
+  catch { $('odkaz-url').focus(); $('odkaz-kopie').textContent = 'Odkaz je označený – zkopíruj ho klávesami Ctrl+C.'; }
 });
 
 // ---------- start ----------
 sestavMapu();
 nakresliNastaveni();
 aktualizujNastaveniUI();
-ukazFazi('nastaveni');
+if (HRA) {
+  document.body.classList.add('rezim-hra');
+  const back = $('back'); back.href = '/hriste/'; back.setAttribute('aria-label', 'Všechny hry'); $('back-txt').textContent = 'Všechny hry';
+  $('btn-zmenit').hidden = true;
+  $('btn-nove-kolo').textContent = 'Hrát znovu';
+  vypisZadani($('uvod-zadani'), stav.nastaveni);
+  $('btn-uvod-start').addEventListener('click', () => spust(sestavKolo(MAPA, stav.nastaveni)));
+  ukazFazi('uvod');
+} else {
+  ukazFazi('nastaveni');
+}

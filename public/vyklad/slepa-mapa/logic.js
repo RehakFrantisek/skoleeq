@@ -40,7 +40,8 @@ export const VYCHOZI = {
   kategorie: ['mesta-krajska'],
   vrstvy: ['obrys', 'kraje'],
   pocet: 15,            // 0 = všechny vybrané objekty
-  poradi: 'nahodne'     // 'nahodne' | 'abeceda'
+  poradi: 'nahodne',    // 'nahodne' | 'abeceda'
+  vyber: {}             // { [kategorie]: [id objektu, …] } – jen vybrané položky; chybí = celá kategorie
 };
 
 const ID_KAT = new Set(KATEGORIE.map(k => k.id));
@@ -56,12 +57,50 @@ export function normalizujNastaveni(raw) {
     kategorie: kategorie.length ? kategorie : VYCHOZI.kategorie.slice(),
     vrstvy: vrstvy ? VRSTVY.map(v => v.id).filter(id => id === 'obrys' || vrstvy.includes(id)) : VYCHOZI.vrstvy.slice(),
     pocet: Number.isInteger(r.pocet) && r.pocet >= 0 && r.pocet <= 500 ? r.pocet : VYCHOZI.pocet,
-    poradi: r.poradi === 'abeceda' ? 'abeceda' : 'nahodne'
+    poradi: r.poradi === 'abeceda' ? 'abeceda' : 'nahodne',
+    vyber: normalizujVyber(r.vyber)
   };
 }
 
-/** Přečte nastavení z query stringu: ?kat=reky,pohori&podklad=kraje|reky,obrys&n=10&poradi=abeceda */
-export function nastaveniZAdresy(search) {
+function normalizujVyber(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [kat, ids] of Object.entries(raw)) {
+    if (!ID_KAT.has(kat) || !Array.isArray(ids)) continue;
+    const u = [...new Set(ids.filter(x => typeof x === 'string' && x))];
+    if (u.length) out[kat] = u;
+  }
+  return out;
+}
+
+// ---------- výběr položek v adrese ----------
+// Vybrané položky kategorie se do adresy ukládají jako bitová maska nad seznamem id seřazeným podle kódu znaků:
+// `v=<kategorie>.<počet položek>.<hex>`. Když se počet položek v datech změní (nová verze dat), výběr se zahodí
+// a hraje se celá kategorie – lepší než tiše hádat jiná místa.
+const poradiId = (mapa, kat) => objektyKategorii(mapa, [kat]).map(o => o.id.slice(kat.length + 1)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
+export function kodujVyber(mapa, kat, ids) {
+  const vse = poradiId(mapa, kat), mn = new Set(ids);
+  const nib = new Array(Math.ceil(vse.length / 4)).fill(0);
+  vse.forEach((id, i) => { if (mn.has(id)) nib[i >> 2] |= 1 << (i & 3); });
+  return `${kat}.${vse.length}.${nib.map(n => n.toString(16)).join('')}`;
+}
+
+export function dekodujVyber(mapa, s) {
+  const m = /^([a-z-]+)\.(\d+)\.([0-9a-f]+)$/.exec(String(s).trim());
+  if (!m || !ID_KAT.has(m[1])) return null;
+  const vse = poradiId(mapa, m[1]);
+  if (vse.length !== Number(m[2]) || m[3].length !== Math.ceil(vse.length / 4)) return null;
+  const ids = vse.filter((_, i) => (parseInt(m[3][i >> 2], 16) >> (i & 3)) & 1);
+  return ids.length ? { kat: m[1], ids } : null;
+}
+
+/** Je adresa herní odkaz pro žáky (nastavení uzamčené)? */
+export const jeHerniOdkaz = search => new URLSearchParams(search).get('hra') === '1';
+
+/** Přečte nastavení z query stringu: ?kat=reky,pohori&podklad=kraje|reky,obrys&n=10&poradi=abeceda&v=…
+ *  Bez `mapa` se výběr položek (`v`) ignoruje. */
+export function nastaveniZAdresy(search, mapa) {
   const p = new URLSearchParams(search);
   if (![...p.keys()].some(k => ['kat', 'podklad', 'n', 'poradi'].includes(k))) return null;
   const raw = {};
@@ -72,10 +111,15 @@ export function nastaveniZAdresy(search) {
   }
   if (p.has('n')) raw.pocet = Number(p.get('n'));
   if (p.has('poradi')) raw.poradi = p.get('poradi');
+  if (mapa) {
+    raw.vyber = {};
+    for (const v of p.getAll('v')) { const d = dekodujVyber(mapa, v); if (d) raw.vyber[d.kat] = d.ids; }
+  }
   return normalizujNastaveni(raw);
 }
 
-export function nastaveniDoAdresy(n) {
+/** Nastavení do query stringu. S `mapa` přidá výběr položek; `hra: true` udělá odkaz pro žáky (bez úprav nastavení). */
+export function nastaveniDoAdresy(n, mapa, { hra = false } = {}) {
   const s = normalizujNastaveni(n);
   const p = new URLSearchParams();
   p.set('kat', s.kategorie.join(','));
@@ -83,6 +127,8 @@ export function nastaveniDoAdresy(n) {
   p.set('podklad', pred ? pred[0] : s.vrstvy.join(','));
   p.set('n', String(s.pocet));
   p.set('poradi', s.poradi);
+  if (mapa) for (const kat of s.kategorie) if (s.vyber[kat]) p.append('v', kodujVyber(mapa, kat, s.vyber[kat]));
+  if (hra) p.set('hra', '1');
   return p.toString();
 }
 
@@ -170,10 +216,14 @@ export function formatKm(d) {
 // ---------- objekty a kolo ----------
 const tis = n => n >= 1000 ? `${new Intl.NumberFormat('cs-CZ').format(Math.round(n / 100) * 100).replace(/\s/g, '\u00a0')} obyvatel` : '';
 
-/** Z dat sestaví seznam objektů ke hádání (jen z vybraných kategorií). */
-export function objektyKategorii(mapa, kategorie) {
+/** Z dat sestaví seznam objektů ke hádání (jen z vybraných kategorií a v nich jen z vybraných položek).
+ *  `skupina` = kraj u měst (pro výběr položek po krajích). */
+export function objektyKategorii(mapa, kategorie, vyber = {}) {
   const out = [];
-  const add = (kat, typ, o, geom, popis) => out.push({ id: `${kat}:${o.id}`, kat, typ, nazev: o.nazev, popis, geom });
+  const add = (kat, typ, o, geom, popis) => {
+    if (vyber[kat]?.length && !vyber[kat].includes(o.id)) return;
+    out.push({ id: `${kat}:${o.id}`, kat, typ, nazev: o.nazev, popis, geom, ...(o.kraj ? { skupina: o.kraj } : {}) });
+  };
   const mesta = druh => mapa.mesta.filter(m => m.druh === druh);
   if (kategorie.includes('mesta-krajska')) for (const m of mesta('krajske')) add('mesta-krajska', 'bod', m, [m.x, m.y], mestoPopis(m));
   if (kategorie.includes('mesta-okresni')) for (const m of mesta('okresni')) add('mesta-okresni', 'bod', m, [m.x, m.y], mestoPopis(m));
@@ -200,7 +250,7 @@ export function michej(pole, rng = Math.random) {
 /** Sestaví pořadí kola podle nastavení. */
 export function sestavKolo(mapa, nastaveni, rng = Math.random) {
   const n = normalizujNastaveni(nastaveni);
-  let o = objektyKategorii(mapa, n.kategorie);
+  let o = objektyKategorii(mapa, n.kategorie, n.vyber);
   if (n.poradi === 'abeceda') o.sort((a, b) => a.nazev.localeCompare(b.nazev, 'cs'));
   else o = michej(o, rng);
   if (n.pocet > 0) o = o.slice(0, n.pocet);

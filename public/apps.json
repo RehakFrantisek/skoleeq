@@ -535,7 +535,7 @@
       "kind": "nastroj",
       "title": "Slepá mapa ČR",
       "subtitle": "Najdi město, řeku nebo pohoří",
-      "description": "Na tabuli se zobrazí název města, řeky nebo pohoří. Žáci ukážou na mapě, učitel klikne a hned se odhalí správná poloha i vzdálenost. Kategorie a podrobnost mapy se nastavují zaškrtnutím.",
+      "description": "Na tabuli se zobrazí název města, řeky nebo pohoří. Žáci ukážou na mapě, učitel klikne a hned se odhalí správná poloha i vzdálenost. Kategorie, konkrétní místa i podrobnost mapy se nastavují zaškrtnutím. Odkazem na hru můžeš totéž poslat žákům na procvičování doma.",
       "url": "/vyklad/slepa-mapa/",
       "subject": "Zeměpis",
       "grades": [6, 7, 8, 9],

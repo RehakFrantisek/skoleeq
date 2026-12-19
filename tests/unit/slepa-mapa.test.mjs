@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   vyhodnot, hodnoceni, formatKm, normalizujNastaveni, nastaveniZAdresy, nastaveniDoAdresy, predvolbaPodkladu,
-  objektyKategorii, sestavKolo, viditelneVrstvy, shrnuti, uvnitrOkruhu, nejblizsiNaUsecce, VYCHOZI, PREDVOLBY_PODKLADU
+  objektyKategorii, sestavKolo, viditelneVrstvy, shrnuti, uvnitrOkruhu, nejblizsiNaUsecce, VYCHOZI, PREDVOLBY_PODKLADU,
+  kodujVyber, dekodujVyber, jeHerniOdkaz
 } from '../../public/vyklad/slepa-mapa/logic.js';
 
 const mapa = {
@@ -155,4 +156,33 @@ test('shrnutí kola', () => {
   assert.equal(s.presne, 1); assert.equal(s.daleko, 1); assert.equal(s.blizko, 1); assert.equal(s.ukazano, 1);
   assert.deepEqual(s.nejhorsi.map(x => x.objekt.nazev), ['B', 'C', 'A']);
   assert.deepEqual(s.kProjiti.map(o => o.nazev), ['B', 'D']);
+});
+
+test('výběr položek: kolo obsahuje jen vybrané, prázdný výběr = celá kategorie', () => {
+  const nast = { kategorie: ['mesta-krajska', 'mesta-okresni', 'mesta-vetsi'], pocet: 0, poradi: 'abeceda', vyber: { 'mesta-okresni': ['Blansko'], 'mesta-vetsi': [] } };
+  assert.deepEqual(sestavKolo(mapa, nast).map(o => o.nazev), ['Blansko', 'Brno', 'Havířov']);
+  assert.deepEqual(normalizujNastaveni(nast).vyber, { 'mesta-okresni': ['Blansko'] });
+  const jen = { ...nast, vyber: { 'mesta-vetsi': ['Havířov'], 'mesta-krajska': ['Neexistuje'] } };
+  assert.deepEqual(sestavKolo(mapa, jen).map(o => o.nazev), ['Blansko', 'Havířov']);
+  assert.equal(objektyKategorii(mapa, ['mesta-krajska'])[0].skupina, 'Jihomoravský kraj');
+  assert.deepEqual(normalizujNastaveni({ vyber: { nesmysl: ['x'], reky: 'Labe' } }).vyber, {});
+});
+
+test('výběr položek v adrese: tam a zpět, nesoulad počtu položek se zahodí', () => {
+  const vetsi = { ...mapa, reky: [...mapa.reky, { id: 'Vltava', nazev: 'Vltava', useky: [] }, { id: 'Berounka', nazev: 'Berounka', useky: [] }] };
+  const kod = kodujVyber(vetsi, 'reky', ['Vltava', 'Labe']);
+  assert.match(kod, /^reky\.3\.[0-9a-f]$/);
+  assert.deepEqual(dekodujVyber(vetsi, kod), { kat: 'reky', ids: ['Labe', 'Vltava'] });
+  assert.equal(dekodujVyber(mapa, kod), null);                 // data mají jiný počet řek
+  assert.equal(dekodujVyber(vetsi, 'reky.3.0'), null);          // nic vybráno
+  assert.equal(dekodujVyber(vetsi, 'blbost.3.f'), null);
+  const n = { kategorie: ['reky', 'mesta-krajska'], vrstvy: ['obrys'], pocet: 10, poradi: 'abeceda', vyber: { reky: ['Vltava'], pohori: ['Brdy'] } };
+  const q = nastaveniDoAdresy(n, vetsi, { hra: true });
+  assert.ok(!q.includes('pohori'));                              // výběr nezaškrtnuté kategorie do odkazu nepatří
+  assert.ok(jeHerniOdkaz('?' + q));
+  assert.ok(!jeHerniOdkaz('?' + nastaveniDoAdresy(n, vetsi)));
+  const zpet = nastaveniZAdresy('?' + q, vetsi);
+  assert.deepEqual(zpet.vyber, { reky: ['Vltava'] });
+  assert.deepEqual(zpet.kategorie, ['reky', 'mesta-krajska']);
+  assert.deepEqual(nastaveniZAdresy('?' + q).vyber, {});          // bez dat se výběr nečte
 });

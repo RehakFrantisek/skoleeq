@@ -14,7 +14,7 @@
   <a class="skip" href="#hra">Přeskočit na aplikaci</a>
 
   <header class="bar">
-    <a class="back" href="/vyklad/" aria-label="Zpět na výklady">← <span>Výklady</span></a>
+    <a class="back" id="back" href="/vyklad/" aria-label="Zpět na výklady">← <span id="back-txt">Výklady</span></a>
     <strong class="bar__title">Slepá mapa ČR</strong>
     <span class="bar__space"></span>
     <span class="chip" id="progress" hidden>Objekt <b id="progress-n">1</b> z <b id="progress-all">10</b></span>
@@ -25,6 +25,17 @@
   </header>
 
   <main id="hra" tabindex="-1">
+    <!-- 0) Úvod herního odkazu pro žáky (?hra=1): nastavení je pevné, jen se hraje -->
+    <section class="screen screen--uvod" id="s-uvod" hidden aria-labelledby="uvod-h">
+      <h2 class="h1" id="uvod-h" tabindex="-1">Slepá mapa ČR</h2>
+      <p class="lead">Objeví se název místa. Klikni do mapy tam, kde si myslíš, že leží. Hned uvidíš správnou polohu a jak daleko jsi byl.</p>
+      <ul class="zadani" id="uvod-zadani"></ul>
+      <div class="start-row">
+        <button class="btn btn--big btn--primary" id="btn-uvod-start" type="button">Hrát <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="muted small">Tip: mapu přiblížíš kolečkem myši nebo dvěma prsty. Když nevíš, tlačítko <strong>Ukázat polohu</strong> ti místo prozradí.</p>
+    </section>
+
     <!-- 1) Nastavení před začátkem -->
     <section class="screen" id="s-nastaveni" aria-labelledby="nast-h">
       <h1 id="nast-h" tabindex="-1">Slepá mapa ČR</h1>
@@ -40,6 +51,7 @@
             <button class="btn btn--ghost btn--small" type="button" data-kat-predvolba="vse">Vše</button>
           </div>
           <div class="groups" id="kategorie"></div>
+          <p class="muted small">U zaškrtnuté kategorie můžeš tlačítkem <strong>Vybrat</strong> nechat jen místa, která žáci probírali.</p>
           <p class="muted small" id="kat-pocet" aria-live="polite"></p>
         </fieldset>
 
@@ -61,8 +73,12 @@
         </fieldset>
 
         <div class="start-row">
-          <button class="btn btn--big btn--primary" id="btn-start" type="submit">Začít <span aria-hidden="true">→</span></button>
-          <button class="btn btn--ghost" id="btn-odkaz" type="button">Zkopírovat odkaz s tímto nastavením</button>
+          <button class="btn btn--big btn--primary" id="btn-start" type="submit">Začít na tabuli <span aria-hidden="true">→</span></button>
+          <button class="btn btn--ghost" id="btn-odkaz-hra" type="button">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+            Odkaz na hru pro žáky
+          </button>
+          <button class="btn btn--ghost" id="btn-odkaz" type="button">Odkaz na toto nastavení</button>
         </div>
         <p class="muted small" id="odkaz-stav" role="status" aria-live="polite"></p>
       </form>
@@ -132,6 +148,56 @@
 
     <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
   </main>
+
+  <!-- Herní okna (vlastní <dialog>, ne systémové potvrzení prohlížeče) -->
+  <dialog class="okno" id="dlg-potvrd" aria-labelledby="potvrd-h">
+    <form method="dialog">
+      <h2 id="potvrd-h">Zpátky k nastavení?</h2>
+      <p>Rozehrané kolo se ukončí. Nastavení zůstane, jak jsi ho měl.</p>
+      <div class="okno__tlacitka">
+        <button class="btn btn--primary" value="hrat" autofocus>Hrát dál</button>
+        <button class="btn btn--ghost" value="nastaveni">Ukončit kolo a nastavit</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="okno okno--siroke" id="dlg-vyber" aria-labelledby="vyber-h">
+    <form method="dialog" class="okno__form">
+      <div class="okno__hlava">
+        <h2 id="vyber-h">Vybrat položky</h2>
+        <p class="muted small" id="vyber-pocet" aria-live="polite"></p>
+      </div>
+      <div class="vyber-ovladani">
+        <label class="hledat"><span class="sr-only">Hledat</span>
+          <input type="search" id="vyber-hledat" placeholder="Hledat…" autocomplete="off">
+        </label>
+        <button class="btn btn--ghost btn--small" type="button" id="vyber-vse">Vybrat vše</button>
+        <button class="btn btn--ghost btn--small" type="button" id="vyber-nic">Zrušit vše</button>
+      </div>
+      <div class="vyber-seznam" id="vyber-seznam"></div>
+      <div class="okno__tlacitka">
+        <button class="btn btn--primary" value="ok" id="vyber-ok">Hotovo</button>
+        <button class="btn btn--ghost" value="zrusit">Zpět bez změn</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="okno" id="dlg-odkaz" aria-labelledby="odkaz-h">
+    <form method="dialog">
+      <h2 id="odkaz-h">Odkaz na hru pro žáky</h2>
+      <p id="odkaz-popis">Kdo odkaz otevře, hned hraje s tímto nastavením. Mapu ani otázky si změnit nemůže. Hodí se na procvičování doma nebo do Bakalářů / Teams.</p>
+      <ul class="zadani" id="odkaz-zadani"></ul>
+      <label class="field"><span>Odkaz</span>
+        <input type="text" id="odkaz-url" readonly>
+      </label>
+      <p class="muted small" id="odkaz-kopie" role="status" aria-live="polite"></p>
+      <div class="okno__tlacitka">
+        <button class="btn btn--primary" type="button" id="odkaz-kopirovat">Zkopírovat odkaz</button>
+        <a class="btn btn--ghost" id="odkaz-otevrit" href="./" target="_blank" rel="noopener">Vyzkoušet <span class="sr-only">(otevře se v nové záložce)</span></a>
+        <button class="btn btn--ghost" value="zavrit">Zavřít</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer class="foot">Mapová data: © přispěvatelé <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> (ODbL), zjednodušeno. Vzdálenosti jsou orientační.</footer>
 </body>
