@@ -82,7 +82,7 @@ function aplikujPohled() {
   svg.classList.toggle('zoomed', k < stav.kFit * 0.45);
 }
 function celaCR() {
-  const { w, h } = velikost(), b = stav.bbox, okraj = 10;
+  const { w, h } = velikost(), b = stav.bbox, okraj = 18;
   stav.kFit = Math.max((b.x1 - b.x0) / (w - 2 * okraj), (b.y1 - b.y0) / (h - 2 * okraj));
   stav.k = stav.kFit; stav.cx = (b.x0 + b.x1) / 2; stav.cy = (b.y0 + b.y1) / 2;
   aplikujPohled();

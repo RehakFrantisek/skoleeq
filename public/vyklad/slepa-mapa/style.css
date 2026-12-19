@@ -35,10 +35,10 @@ a { color: var(--ds-action-ink); }
 .back:hover { background: var(--ds-action-soft); }
 .chip { display: inline-flex; align-items: center; gap: .3rem; min-height: 36px; padding: 0 .8rem; border-radius: 999px; background: var(--ds-surface-2); border: 1px solid var(--ds-line); font-size: .95rem; }
 
-main { width: min(2400px, 100% - 1rem); margin: .5rem auto; }
+main { width: min(1720px, 100% - 1.5rem); margin: .75rem auto; }
 main:focus, h1:focus, h2:focus { outline: none; }
 .screen { background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); padding: clamp(1rem, 3vw, 2rem); max-width: 980px; margin-inline: auto; }
-.foot { width: min(2400px, 100% - 1rem); margin: 0 auto 1rem; font-size: .85rem; color: var(--ds-muted); }
+.foot { width: min(1720px, 100% - 1.5rem); margin: 0 auto 1rem; font-size: .85rem; color: var(--ds-muted); }
 
 /* Tlačítka */
 .btn { --b: var(--ds-action); --b-edge: var(--ds-action-ink); --b-ink: #fff;
@@ -92,7 +92,7 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .skryto { font-size: .9rem; padding: .2rem .7rem; border-radius: 999px; background: var(--ds-warn-soft); color: var(--ds-warn-ink); font-weight: 600; }
 
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 17vw, 300px); gap: .5rem; align-items: stretch; }
-.mapbox { position: relative; background: var(--mapa-moře); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); overflow: hidden; height: clamp(340px, calc(100vh - 235px), 1400px); }
+.mapbox { position: relative; background: var(--mapa-moře); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); overflow: hidden; height: clamp(340px, calc(100vh - 270px), 1000px); }
 .mapa { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; --kmpx: 1; }
 .mapa:focus-visible { outline-offset: -4px; }
 .zoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
