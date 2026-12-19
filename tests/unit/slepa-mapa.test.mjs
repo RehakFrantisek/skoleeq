@@ -186,3 +186,16 @@ test('výběr položek v adrese: tam a zpět, nesoulad počtu položek se zahod�
   assert.deepEqual(zpet.kategorie, ['reky', 'mesta-krajska']);
   assert.deepEqual(nastaveniZAdresy('?' + q).vyber, {});          // bez dat se výběr nečte
 });
+
+test('další kola berou nejdřív místa, která ještě nepadla', () => {
+  const nast = { kategorie: ['mesta-krajska', 'mesta-okresni', 'mesta-vetsi'], pocet: 2, poradi: 'abeceda' };
+  const odehrane = new Set();
+  const k1 = sestavKolo(mapa, nast, Math.random, odehrane); k1.forEach(o => odehrane.add(o.id));
+  const k2 = sestavKolo(mapa, nast, Math.random, odehrane);
+  assert.deepEqual(k1.map(o => o.nazev), ['Blansko', 'Brno']);
+  assert.deepEqual(k2.map(o => o.nazev), ['Blansko', 'Havířov']);   // Havířov je nový, doplní se nejdřív zapomenutým v abecedě
+  for (let i = 0; i < 20; i++) {                                        // náhodně: nové místo vždy v kole je
+    const n = sestavKolo(mapa, { ...nast, poradi: 'nahodne' }, Math.random, new Set(['mesta-krajska:Brno', 'mesta-okresni:Blansko']));
+    assert.ok(n.some(o => o.nazev === 'Havířov'));
+  }
+});

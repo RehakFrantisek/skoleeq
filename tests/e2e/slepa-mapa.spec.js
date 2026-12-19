@@ -185,7 +185,7 @@ test('herní odkaz pro žáky: hraje se bez možnosti měnit nastavení a nic se
   await expect(page.locator('#uvod-h')).toBeVisible();
   await expect(page.locator('#uvod-zadani')).toContainText('S řekami');
   await expect(page.locator('#s-nastaveni')).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Všechny hry' })).toHaveAttribute('href', '/hriste/');
+  await expect(page.locator('#back')).toBeHidden();
   await page.getByRole('button', { name: /Hrát/ }).click();
   await expect(page.locator('#task-nazev')).toHaveText('Beroun');
   await expect(page.locator('#progress')).toContainText('1 z 2');
@@ -196,9 +196,25 @@ test('herní odkaz pro žáky: hraje se bez možnosti měnit nastavení a nic se
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('heading', { name: 'Kolo hotovo' })).toBeVisible();
   await expect(page.locator('#btn-zmenit')).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Hrát znovu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hrát znovu' })).toBeVisible();   // obě vybraná místa už prošla
   expect(await page.evaluate(() => localStorage.getItem('vyukovy-portal:slepa-mapa:v1'))).toBe(ulozene);
   expect(errors).toEqual([]);
+});
+
+test('další kolo vezme místa, která v předchozím kole nepadla', async ({ page }) => {
+  await zacni(page, '?kat=mesta-krajska&podklad=slepa&n=5&poradi=abeceda');
+  const jmena = async () => {
+    const out = [];
+    for (let i = 0; i < 5; i++) { out.push(await page.locator('#task-nazev').textContent()); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); }
+    return out;
+  };
+  const prvni = await jmena();
+  await expect(page.locator('#konec-zbyva')).toContainText('Zatím prošlo 5 z 13');
+  await page.getByRole('button', { name: /Další kolo \(5 nových míst\)/ }).click();
+  const druhe = await jmena();
+  expect(druhe.filter(n => prvni.includes(n))).toEqual([]);
+  await expect(page.locator('#konec-zbyva')).toContainText('Zatím prošlo 10 z 13');
+  await expect(page.getByRole('button', { name: /Další kolo \(3 nová místa\)/ })).toBeVisible();
 });
 
 test('Nastavení během kola otevře herní okno místo systémového dialogu', async ({ page }) => {

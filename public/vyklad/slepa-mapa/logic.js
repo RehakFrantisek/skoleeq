@@ -247,13 +247,23 @@ export function michej(pole, rng = Math.random) {
   return a;
 }
 
-/** Sestaví pořadí kola podle nastavení. */
-export function sestavKolo(mapa, nastaveni, rng = Math.random) {
+/**
+ * Sestaví pořadí kola podle nastavení. `odehrane` = id objektů z předchozích kol: když je v kole méně
+ * objektů, než je vybráno, dostanou přednost ty, které ještě nepadly (30 míst po 10 = 3 různá kola).
+ * Až padnou všechna, začíná se znovu od celé nabídky.
+ */
+export function sestavKolo(mapa, nastaveni, rng = Math.random, odehrane = new Set()) {
   const n = normalizujNastaveni(nastaveni);
+  const abc = (a, b) => a.nazev.localeCompare(b.nazev, 'cs');
   let o = objektyKategorii(mapa, n.kategorie, n.vyber);
-  if (n.poradi === 'abeceda') o.sort((a, b) => a.nazev.localeCompare(b.nazev, 'cs'));
+  if (n.poradi === 'abeceda') o.sort(abc);
   else o = michej(o, rng);
-  if (n.pocet > 0) o = o.slice(0, n.pocet);
+  if (n.pocet > 0 && n.pocet < o.length) {
+    const nove = o.filter(x => !odehrane.has(x.id));
+    const zdroj = nove.length ? [...nove, ...o.filter(x => odehrane.has(x.id))] : o;
+    o = zdroj.slice(0, n.pocet);
+    if (n.poradi === 'abeceda') o.sort(abc);
+  }
   return o;
 }
 

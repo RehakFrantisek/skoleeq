@@ -26,7 +26,7 @@ function uloz() {
 
 const stav = {
   nastaveni: normalizujNastaveni(nastaveniZAdresy(location.search, MAPA) ?? (HRA ? null : nactiUlozene()) ?? VYCHOZI),
-  kolo: [], idx: 0, vysledky: [], faze: 'nastaveni',
+  kolo: [], idx: 0, vysledky: [], faze: 'nastaveni', odehrane: new Set(),
   k: 1, cx: 0, cy: 0, kFit: 1, bbox: null, kurzor: null
 };
 
@@ -362,13 +362,35 @@ function konec() {
   }
   $('btn-znovu-spatne').hidden = s.kProjiti.length === 0;
   $('btn-znovu-spatne').textContent = `Projít znovu (${s.kProjiti.length}), které nevyšly`;
+  const vse = objektyKategorii(MAPA, stav.nastaveni.kategorie, stav.nastaveni.vyber);
+  const zbyva = vse.filter(o => !stav.odehrane.has(o.id)).length;
+  const nk = $('btn-nove-kolo'), info = $('konec-zbyva');
+  if (zbyva > 0) {
+    const k = Math.min(zbyva, stav.nastaveni.pocet || zbyva);
+    nk.textContent = `Další kolo (${k} ${k === 1 ? 'nové místo' : k < 5 ? 'nová místa' : 'nových míst'})`;
+    info.textContent = `Zatím prošlo ${vse.length - zbyva} z ${vse.length} míst. Další kolo vezme ta, která ještě nepadla.`;
+  } else {
+    nk.textContent = HRA ? 'Hrát znovu' : 'Nové kolo se stejným nastavením';
+    info.textContent = vse.length > stav.kolo.length || stav.odehrane.size > stav.kolo.length ? `Prošla všechna vybraná místa (${vse.length}).` : '';
+  }
+  info.hidden = !info.textContent;
   $('konec-h').focus();
 }
 $('btn-znovu-spatne').addEventListener('click', () => {
   const s = shrnuti(stav.vysledky.filter(Boolean));
   if (s.kProjiti.length) spust(s.kProjiti);
 });
-$('btn-nove-kolo').addEventListener('click', () => spust(sestavKolo(MAPA, stav.nastaveni)));
+/** Nové kolo: přednost mají místa, která v předchozích kolech ještě nepadla. */
+function noveKolo() {
+  const celkem = objektyKategorii(MAPA, stav.nastaveni.kategorie, stav.nastaveni.vyber);
+  if (celkem.every(o => stav.odehrane.has(o.id))) stav.odehrane.clear();
+  const kolo = sestavKolo(MAPA, stav.nastaveni, Math.random, stav.odehrane);
+  if (!kolo.length) return false;
+  for (const o of kolo) stav.odehrane.add(o.id);
+  spust(kolo);
+  return true;
+}
+$('btn-nove-kolo').addEventListener('click', noveKolo);
 function kNastaveni() { ukazFazi('nastaveni'); $('nast-h').focus(); }
 $('btn-zmenit').addEventListener('click', kNastaveni);
 $('btn-nastaveni-bar').addEventListener('click', () => {
@@ -409,6 +431,9 @@ document.addEventListener('keydown', e => {
 // ---------- nastavení ----------
 function nakresliNastaveni() {
   const skup = $('kategorie'); skup.replaceChildren();
+  // Dva sloupce: vlevo Města + Správní celky (krátké), vpravo Příroda (dlouhá) – ať se tlačítka Vybrat vejdou na řádek.
+  const sloupce = [['Města', 'Správní celky'], ['Příroda']].map(() => { const c = document.createElement('div'); c.className = 'groups__col'; skup.appendChild(c); return c; });
+  const sloupecPro = nazev => (nazev === 'Příroda' ? sloupce[1] : sloupce[0]);
   const poSkupinach = new Map();
   for (const k of KATEGORIE) { if (!poSkupinach.has(k.skupina)) poSkupinach.set(k.skupina, []); poSkupinach.get(k.skupina).push(k); }
   for (const [nazev, kats] of poSkupinach) {
@@ -430,7 +455,7 @@ function nakresliNastaveni() {
         stav.nastaveni.kategorie = [...akt]; zmenaNastaveni();
       });
     }
-    skup.appendChild(d);
+    sloupecPro(nazev).appendChild(d);
   }
   const pv = $('predvolby-podkladu'); pv.replaceChildren();
   for (const [id, p] of Object.entries(PREDVOLBY_PODKLADU)) {
@@ -456,7 +481,7 @@ function nakresliNastaveni() {
     b.addEventListener('click', () => { stav.nastaveni.kategorie = PREDVOLBY_KATEGORII[b.dataset.katPredvolba].kategorie.slice(); zmenaNastaveni(); });
   }
 }
-function zmenaNastaveni() { stav.nastaveni = normalizujNastaveni({ ...stav.nastaveni, vrstvy: stav.nastaveni.vrstvy }); uloz(); aktualizujNastaveniUI(); }
+function zmenaNastaveni() { stav.odehrane.clear(); stav.nastaveni = normalizujNastaveni({ ...stav.nastaveni, vrstvy: stav.nastaveni.vrstvy }); uloz(); aktualizujNastaveniUI(); }
 function aktualizujNastaveniUI() {
   const n = stav.nastaveni;
   for (const i of document.querySelectorAll('input[name="kategorie"]')) i.checked = n.kategorie.includes(i.value);
@@ -478,9 +503,7 @@ function aktualizujNastaveniUI() {
 }
 $('form-nastaveni').addEventListener('submit', e => {
   e.preventDefault();
-  const kolo = sestavKolo(MAPA, stav.nastaveni);
-  if (!kolo.length) { $('kat-pocet').textContent = 'Vyber aspoň jednu kategorii.'; return; }
-  spust(kolo);
+  if (!noveKolo()) $('kat-pocet').textContent = 'Vyber aspoň jednu kategorii.';
 });
 
 // ---------- výběr položek v kategorii ----------
@@ -613,9 +636,9 @@ if (HRA) {
   document.body.classList.add('rezim-hra');
   const back = $('back'); back.href = '/hriste/'; back.setAttribute('aria-label', 'Všechny hry'); $('back-txt').textContent = 'Všechny hry';
   $('btn-zmenit').hidden = true;
-  $('btn-nove-kolo').textContent = 'Hrát znovu';
+  $('back').hidden = true;   // herní odkaz žák dostane samostatně, katalog her pro něj nedává smysl
   vypisZadani($('uvod-zadani'), stav.nastaveni);
-  $('btn-uvod-start').addEventListener('click', () => spust(sestavKolo(MAPA, stav.nastaveni)));
+  $('btn-uvod-start').addEventListener('click', noveKolo);
   ukazFazi('uvod');
 } else {
   ukazFazi('nastaveni');

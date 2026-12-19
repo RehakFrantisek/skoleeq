@@ -14,6 +14,9 @@
   color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
+/* Rychlé klikání (tabule, dvojklik) nesmí označovat text tlačítek a popisků modrým výběrem. */
+button, .btn, .check, .seg, .zoom, .side, .task, .preset-row, .podklad-bar, .group h3, .okno__tlacitka, .vyber-skupina__hlava, .stage { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.check, .check span { cursor: pointer; }
 body { margin: 0; min-height: 100vh; overflow-x: hidden; font: 400 1rem/1.5 var(--ds-font); color: var(--ds-ink); background: var(--ds-bg); }
 h1, h2 { line-height: 1.2; margin: 0 0 .75rem; }
 h1, .h1 { font-size: clamp(1.6rem, 5vw, 2.3rem); }
@@ -61,7 +64,8 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .step { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--ds-action); color: #fff; font-size: .9rem; }
 .preset-row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 .75rem; }
 .preset-row .btn[aria-pressed="true"] { --b: var(--ds-action-soft); --b-edge: var(--ds-action); --b-ink: var(--ds-action-ink); border: 2px solid var(--ds-action); }
-.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem 2rem; }
+.groups__col { display: grid; gap: 1rem; align-content: start; }
 .group h3 { margin: 0 0 .25rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ds-muted); }
 .checks { display: flex; flex-wrap: wrap; gap: .4rem .75rem; }
 .check { display: flex; align-items: center; gap: .6rem; min-height: var(--ds-tap); padding: .2rem .5rem; border-radius: 10px; cursor: pointer; }
@@ -142,9 +146,9 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .mapa .zamerovac circle { fill: none; stroke: var(--ds-warn); stroke-width: 3px; r: calc(var(--kmpx) * 14px); }
 
 /* Výběr položek v kategorii */
-.kat-row { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
-.kat-row .check { flex: 1 1 auto; }
-.vyber-btn { min-height: 40px; padding: .25rem .7rem; font-size: .9rem; box-shadow: none; }
+.kat-row { display: grid; grid-template-columns: minmax(0, 1fr) 8.5rem; align-items: center; gap: .5rem; }
+.vyber-btn { min-height: 40px; padding: .25rem .6rem; font-size: .9rem; box-shadow: none; white-space: nowrap; }
+.vyber-btn[hidden] { display: inline-flex !important; visibility: hidden; }   /* drží místo, řádky neposkakují */
 .vyber-btn.is-vyber { --b: var(--ds-action-soft); --b-ink: var(--ds-action-ink); border-color: var(--ds-action); }
 .btn--primary { --b: var(--ds-action); }
 a.btn { text-decoration: none; }
