@@ -208,7 +208,7 @@ function zobrazObjekt() {
   const posledni = stav.idx === stav.kolo.length - 1;
   const tl = $('btn-dalsi');
   tl.classList.toggle('is-reveal', !v);
-  $('dalsi-txt').textContent = !v ? 'Ukázat polohu' : posledni ? 'Dokončit' : 'Další objekt';
+  $('dalsi-txt').textContent = !v ? 'Ukázat polohu' : posledni ? 'Dokončit' : 'Další';
   $('side-napoveda').hidden = !!v;
 }
 
