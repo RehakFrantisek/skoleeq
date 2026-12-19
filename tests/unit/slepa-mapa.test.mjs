@@ -89,6 +89,12 @@ test('nastavení: neznámé hodnoty se zahodí, prázdné se doplní výchozím'
   assert.deepEqual(normalizujNastaveni({ kategorie: ['nic'] }).kategorie, VYCHOZI.kategorie);
 });
 
+test('obrys ČR je vždy zapnutý, ani prázdný výběr vrstev mapu nevyprázdní', () => {
+  assert.deepEqual(normalizujNastaveni({ vrstvy: [] }).vrstvy, ['obrys']);
+  assert.deepEqual(normalizujNastaveni({ vrstvy: ['reky', 'kraje'] }).vrstvy, ['obrys', 'kraje', 'reky']);
+  assert.deepEqual(nastaveniZAdresy('?podklad=mesta').vrstvy, ['obrys', 'mesta']);
+});
+
 test('adresa: předvolba podkladu a návrat zpět', () => {
   const n = nastaveniZAdresy('?kat=reky,pohori&podklad=reky&n=10&poradi=abeceda');
   assert.deepEqual(n.kategorie, ['reky', 'pohori']);

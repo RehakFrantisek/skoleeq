@@ -82,7 +82,7 @@ function aplikujPohled() {
   svg.classList.toggle('zoomed', k < stav.kFit * 0.45);
 }
 function celaCR() {
-  const { w, h } = velikost(), b = stav.bbox, okraj = 24;
+  const { w, h } = velikost(), b = stav.bbox, okraj = 10;
   stav.kFit = Math.max((b.x1 - b.x0) / (w - 2 * okraj), (b.y1 - b.y0) / (h - 2 * okraj));
   stav.k = stav.kFit; stav.cx = (b.x0 + b.x1) / 2; stav.cy = (b.y0 + b.y1) / 2;
   aplikujPohled();
@@ -254,12 +254,6 @@ function kresliOdhaleni(o, v) {
     body.push(v.klik);
     if (v.d > 0.5 && v.bod) {
       el('line', { x1: v.klik[0], y1: v.klik[1], x2: v.bod[0], y2: v.bod[1], class: 'spojnice' }, g).setAttribute('vector-effect', 'non-scaling-stroke');
-      const st = el('g', { class: 'stitek' }, g);
-      const mx = (v.klik[0] + v.bod[0]) / 2, my = (v.klik[1] + v.bod[1]) / 2;
-      const rect = el('rect', { rx: 8 * stav.k }, st);
-      const t = el('text', { x: mx, y: my }, st); t.textContent = formatKm(v.d);
-      const bb = t.getBBox(), pad = 8 * stav.k;
-      for (const [a, b] of [['x', bb.x - pad], ['y', bb.y - pad / 2], ['width', bb.width + 2 * pad], ['height', bb.height + pad]]) rect.setAttribute(a, b);
     }
     el('circle', { cx: v.klik[0], cy: v.klik[1], class: 'klik' }, g);
   }
@@ -299,6 +293,15 @@ function nastavVrstvyZ(vrstvy) {
   stav.nastaveni.vrstvy = VRSTVY.map(v => v.id).filter(id => vrstvy.includes(id));
   uloz(); nastavVrstvy(); aktualizujNastaveniUI();
 }
+/** Popisek zaškrtávátka vrstvy; povinná vrstva (obrys) je vždy zapnutá a nejde odškrtnout. */
+function popisekVrstvy(v, input) {
+  const s = document.createElement('span'); s.textContent = v.nazev;
+  if (v.povinna) {
+    input.checked = true; input.disabled = true;
+    const m = document.createElement('small'); m.textContent = ' (vždy)'; s.appendChild(m);
+  }
+  return s;
+}
 function nakresliPodkladBar() {
   const seg = $('podklad-seg'); seg.replaceChildren();
   for (const [id, p] of Object.entries(PREDVOLBY_PODKLADU)) {
@@ -313,8 +316,7 @@ function nakresliPodkladBar() {
     i.addEventListener('change', () => {
       const akt = new Set(stav.nastaveni.vrstvy); i.checked ? akt.add(v.id) : akt.delete(v.id); nastavVrstvyZ([...akt]);
     });
-    const s = document.createElement('span'); s.textContent = v.nazev;
-    l.append(i, s); box.appendChild(l);
+    l.append(i, popisekVrstvy(v, i)); box.appendChild(l);
   }
   nastavVrstvy();
 }
@@ -425,8 +427,7 @@ function nakresliNastaveni() {
   for (const v of VRSTVY) {
     const l = document.createElement('label'); l.className = 'check';
     const i = document.createElement('input'); i.type = 'checkbox'; i.value = v.id; i.name = 'vrstva';
-    const s = document.createElement('span'); s.textContent = v.nazev;
-    l.append(i, s); vv.appendChild(l);
+    l.append(i, popisekVrstvy(v, i)); vv.appendChild(l);
     i.addEventListener('change', () => {
       const akt = new Set(stav.nastaveni.vrstvy); i.checked ? akt.add(v.id) : akt.delete(v.id);
       stav.nastaveni.vrstvy = VRSTVY.map(x => x.id).filter(id => akt.has(id)); zmenaNastaveni();

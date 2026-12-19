@@ -101,8 +101,13 @@ test('podklad: přepínání předvoleb mění viditelné vrstvy', async ({ page
   await page.locator('#vrstvy-hra').getByLabel('Řeky').uncheck();
   await expect(reky).toBeHidden();
   await expect(page.locator('#podklad-seg button[aria-pressed="true"]')).toHaveText('S kraji');   // shoduje se s předvolbou
-  await page.locator('#vrstvy-hra').getByLabel('Obrys ČR').uncheck();
+  await page.locator('#vrstvy-hra').getByLabel('Řeky').check();
+  await page.locator('#vrstvy-hra').getByLabel('Hranice krajů').uncheck();
   await expect(page.locator('#podklad-seg button[aria-pressed="true"]')).toHaveCount(0);        // vlastní kombinace
+  // obrys ČR nejde vypnout, takže mapa nikdy není prázdná
+  await expect(page.locator('#vrstvy-hra input[value="obrys"]')).toBeDisabled();
+  await expect(page.locator('#vrstvy-hra input[value="obrys"]')).toBeChecked();
+  await expect(page.locator('#mapa path.l-obrys')).toBeVisible();
 });
 
 test('při hádání řeky se vrstva řek skryje, po odhalení vrátí', async ({ page }) => {

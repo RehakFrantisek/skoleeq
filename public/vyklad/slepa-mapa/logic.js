@@ -15,7 +15,7 @@ export const KATEGORIE = [
 
 /** Vrstvy podkladu (pro orientaci). */
 export const VRSTVY = [
-  { id: 'obrys', nazev: 'Obrys ČR' },
+  { id: 'obrys', nazev: 'Obrys ČR', povinna: true },   // bez obrysu by mapa byla prázdná
   { id: 'kraje', nazev: 'Hranice krajů' },
   { id: 'reky', nazev: 'Řeky' },
   { id: 'pohori', nazev: 'Pohoří' },
@@ -54,7 +54,7 @@ export function normalizujNastaveni(raw) {
   const vrstvy = Array.isArray(r.vrstvy) ? [...new Set(r.vrstvy.filter(v => ID_VRSTEV.has(v)))] : null;
   return {
     kategorie: kategorie.length ? kategorie : VYCHOZI.kategorie.slice(),
-    vrstvy: vrstvy ?? VYCHOZI.vrstvy.slice(),
+    vrstvy: vrstvy ? VRSTVY.map(v => v.id).filter(id => id === 'obrys' || vrstvy.includes(id)) : VYCHOZI.vrstvy.slice(),
     pocet: Number.isInteger(r.pocet) && r.pocet >= 0 && r.pocet <= 500 ? r.pocet : VYCHOZI.pocet,
     poradi: r.poradi === 'abeceda' ? 'abeceda' : 'nahodne'
   };

@@ -35,10 +35,10 @@ a { color: var(--ds-action-ink); }
 .back:hover { background: var(--ds-action-soft); }
 .chip { display: inline-flex; align-items: center; gap: .3rem; min-height: 36px; padding: 0 .8rem; border-radius: 999px; background: var(--ds-surface-2); border: 1px solid var(--ds-line); font-size: .95rem; }
 
-main { width: min(1500px, 100% - 1.5rem); margin: 1rem auto 1rem; }
+main { width: min(2400px, 100% - 1rem); margin: .5rem auto; }
 main:focus, h1:focus, h2:focus { outline: none; }
 .screen { background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); padding: clamp(1rem, 3vw, 2rem); max-width: 980px; margin-inline: auto; }
-.foot { width: min(1500px, 100% - 1.5rem); margin: 0 auto 1.5rem; font-size: .85rem; color: var(--ds-muted); }
+.foot { width: min(2400px, 100% - 1rem); margin: 0 auto 1rem; font-size: .85rem; color: var(--ds-muted); }
 
 /* Tlačítka */
 .btn { --b: var(--ds-action); --b-edge: var(--ds-action-ink); --b-ink: #fff;
@@ -74,10 +74,10 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .start-row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; align-items: center; }
 
 /* Hra */
-.play { display: grid; gap: .6rem; }
-.task { background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); padding: .5rem 1rem; text-align: center; }
+.play { display: grid; gap: .5rem; }
+.task { background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); padding: .3rem 1rem .4rem; text-align: center; }
 .task__kat { margin: 0; font-size: .95rem; font-weight: 600; color: var(--ds-ink-2); }
-.task__nazev { margin: 0; font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; line-height: 1.1; }
+.task__nazev { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; line-height: 1.1; }
 .task__vyhodnoceni { margin: .25rem 0 0; font-weight: 700; }
 .podklad-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
 .podklad-bar__label { font-weight: 700; color: var(--ds-ink-2); }
@@ -91,8 +91,8 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .vrstvy-menu__body { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; flex-direction: column; flex-wrap: nowrap; gap: 0; width: max-content; background: #fff; border: 1px solid var(--ds-line); border-radius: 12px; padding: .4rem; box-shadow: 0 8px 24px rgba(19, 42, 50, .15); }
 .skryto { font-size: .9rem; padding: .2rem .7rem; border-radius: 999px; background: var(--ds-warn-soft); color: var(--ds-warn-ink); font-weight: 600; }
 
-.stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: .75rem; align-items: stretch; }
-.mapbox { position: relative; background: var(--mapa-moře); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); overflow: hidden; height: clamp(340px, calc(100vh - 290px), 860px); }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 17vw, 300px); gap: .5rem; align-items: stretch; }
+.mapbox { position: relative; background: var(--mapa-moře); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); overflow: hidden; height: clamp(340px, calc(100vh - 235px), 1400px); }
 .mapa { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; --kmpx: 1; }
 .mapa:focus-visible { outline-offset: -4px; }
 .zoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
@@ -103,7 +103,7 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .lg--klik { border: 3px solid var(--ds-warn); background: #fff; }
 .lg--spravne { background: var(--ds-success); }
 
-.side { display: flex; flex-direction: column; gap: .75rem; background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); padding: .9rem; }
+.side { display: flex; flex-direction: column; gap: .6rem; background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); padding: .9rem; }
 .vysledek { border-radius: 12px; padding: .75rem .9rem; background: var(--ds-success-soft); }
 .vysledek[data-h="blizko"] { background: #fdf3d6; }
 .vysledek[data-h="daleko"] { background: var(--ds-warn-soft); }
@@ -137,8 +137,6 @@ main:focus, h1:focus, h2:focus { outline: none; }
 .mapa .odhaleni .spojnice { stroke: var(--ds-ink); stroke-width: 2.5px; stroke-dasharray: 7 6; fill: none; }
 .mapa .odhaleni .spravne { fill: var(--ds-success); stroke: #fff; stroke-width: 2px; r: calc(var(--kmpx) * 9px); }
 .mapa .odhaleni .klik { fill: #fff; fill-opacity: .55; stroke: var(--ds-warn); stroke-width: 4px; r: calc(var(--kmpx) * 11px); }
-.mapa .odhaleni .stitek rect { fill: var(--ds-ink); }
-.mapa .odhaleni .stitek text { fill: #fff; stroke: none; font-size: calc(var(--kmpx) * 17px); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 .mapa .odhaleni .nazev { font-size: calc(var(--kmpx) * 16px); font-weight: 700; fill: var(--ds-success-ink); }
 .mapa .zamerovac line { stroke: var(--ds-warn); stroke-width: 3px; }
 .mapa .zamerovac circle { fill: none; stroke: var(--ds-warn); stroke-width: 3px; r: calc(var(--kmpx) * 14px); }
